@@ -24,6 +24,8 @@ unwrap_used = "warn"
 expect_used = "warn"
 panic = "warn"
 todo = "warn"
+unimplemented = "warn"
+too_many_lines = "warn"
 
 [profile.release]
 lto = true

@@ -7,7 +7,7 @@
 use std::sync::Arc;
 
 use soulshale_plugin::event;
-use soulshale_plugin::{Concurrent, ConcurrentPlugin, Ctx, Load, Priority, Result};
+use soulshale_plugin::{Concurrent, ConcurrentPlugin, Ctx, Load, Priority, Result, Subscription};
 
 use crate::config::Attack;
 use crate::state::State;
@@ -39,6 +39,111 @@ const EXPLOSIONS: &[Attack] = &[
     Attack::Unknown,
 ];
 
+/// The handlers of what players do.
+fn register_players(load: &mut Load<LockBlock, Concurrent>) -> Result<()> {
+    // Players. Region plugins decide first, so that nobody creates a protection where
+    // they may not build.
+    load.on::<event::PlayerInteract>()
+        .priority(Priority::HIGH)
+        .ignore_cancelled()
+        .handle(|p, ctx, e| p.0.on_interact(ctx, e))?;
+    load.on::<event::LecternTake>()
+        .ignore_cancelled()
+        .handle(|p, ctx, e| p.0.on_lectern(ctx, e))?;
+    load.on::<event::LecternInsert>()
+        .ignore_cancelled()
+        .handle(|p, ctx, e| p.0.on_lectern(ctx, e))?;
+    load.on::<event::SignChange>()
+        .priority(Priority::HIGH)
+        .ignore_cancelled()
+        .handle(|p, ctx, e| p.0.on_sign_change(ctx, e))?;
+    load.on::<event::BlockBreak>()
+        .priority(Priority::HIGH)
+        .ignore_cancelled()
+        .nested()
+        .handle(|p, ctx, e| p.0.on_break(ctx, e))?;
+    load.on::<event::BlockPlace>()
+        .priority(Priority::HIGH)
+        .ignore_cancelled()
+        .nested()
+        .handle(|p, ctx, e| p.0.on_place(ctx, e))?;
+    load.on::<event::PlayerJoin>().handle(|p, ctx, e| {
+        p.0.load_created(ctx, e.player());
+        Ok(())
+    })?;
+    load.on::<event::PlayerLeave>().handle(|p, _, e| {
+        p.0.players.forget(e.player());
+        Ok(())
+    })?;
+    Ok(())
+}
+
+/// The handlers that only keep attacks out, with those attacks.
+fn register_guards(
+    load: &mut Load<LockBlock, Concurrent>,
+) -> Result<Vec<(Subscription, &'static [Attack])>> {
+    // Everything else. These handlers rest while the config lets the attacks through.
+    let guards = vec![
+        (
+            load.on::<event::EntityExplode>()
+                .ignore_cancelled()
+                .nested()
+                .handle(|p, ctx, e| p.0.on_explode(ctx, e))?,
+            EXPLOSIONS,
+        ),
+        (
+            load.on::<event::BlockPiston>()
+                .ignore_cancelled()
+                .nested()
+                .handle(|p, ctx, e| p.0.on_piston(ctx, e))?,
+            &[Attack::Piston][..],
+        ),
+        (
+            load.on::<event::EntityChangeBlock>()
+                .ignore_cancelled()
+                .nested()
+                .handle(|p, ctx, e| p.0.on_change_block(ctx, e))?,
+            &[Attack::Enderman, Attack::Unknown],
+        ),
+        (
+            load.on::<event::BlockBurn>()
+                .ignore_cancelled()
+                .nested()
+                .handle(|p, ctx, e| p.0.on_burn(ctx, e))?,
+            &[Attack::Fire],
+        ),
+        (
+            load.on::<event::action::BreakDoor>()
+                .ignore_cancelled()
+                .nested()
+                .handle(|p, ctx, e| p.0.on_break_door(ctx, e))?,
+            &[Attack::Zombie],
+        ),
+        (
+            load.on::<event::InventoryMoveItem>()
+                .ignore_cancelled()
+                .nested()
+                .handle(|p, ctx, e| p.0.on_move_item(ctx, e))?,
+            &[Attack::Hopper],
+        ),
+        (
+            load.on::<event::BlockPhysics>()
+                .ignore_cancelled()
+                .nested()
+                .handle(|p, ctx, e| p.0.on_physics(ctx, e))?,
+            &[Attack::Redstone],
+        ),
+        (
+            load.on::<event::GenericGameEvent>()
+                .ignore_cancelled()
+                .nested()
+                .handle(|p, ctx, e| p.0.on_signal(ctx, e))?,
+            &[Attack::Villager, Attack::Golem],
+        ),
+    ];
+    Ok(guards)
+}
+
 impl ConcurrentPlugin for LockBlock {
     fn load(load: &mut Load<Self, Concurrent>) -> Result<Self> {
         for (node, default) in permissions::ALL {
@@ -52,115 +157,8 @@ impl ConcurrentPlugin for LockBlock {
         }
         let state = Arc::new(State::new(load.event_kind("lockblock:protect")?));
 
-        // Players. Region plugins decide first, so that nobody creates a protection where
-        // they may not build.
-        load.on::<event::PlayerInteract>()
-            .priority(Priority::HIGH)
-            .ignore_cancelled()
-            .handle(|p, ctx, e| p.0.on_interact(ctx, e))?;
-        load.on::<event::LecternTake>()
-            .ignore_cancelled()
-            .handle(|p, ctx, e| p.0.on_lectern(ctx, e))?;
-        load.on::<event::LecternInsert>()
-            .ignore_cancelled()
-            .handle(|p, ctx, e| p.0.on_lectern(ctx, e))?;
-        load.on::<event::SignChange>()
-            .priority(Priority::HIGH)
-            .ignore_cancelled()
-            .handle(|p, ctx, e| p.0.on_sign_change(ctx, e))?;
-        load.on::<event::BlockBreak>()
-            .priority(Priority::HIGH)
-            .ignore_cancelled()
-            .nested()
-            .handle(|p, ctx, e| p.0.on_break(ctx, e))?;
-        load.on::<event::BlockPlace>()
-            .priority(Priority::HIGH)
-            .ignore_cancelled()
-            .nested()
-            .handle(|p, ctx, e| p.0.on_place(ctx, e))?;
-        load.on::<event::PlayerJoin>().handle(|p, ctx, e| {
-            p.0.load_created(ctx, e.player());
-            Ok(())
-        })?;
-        load.on::<event::PlayerLeave>().handle(|p, _, e| {
-            p.0.players.forget(e.player());
-            Ok(())
-        })?;
-
-        // Everything else. These handlers rest while the config lets the attacks through.
-        let guards = vec![
-            (
-                load.on::<event::EntityExplode>()
-                    .ignore_cancelled()
-                    .nested()
-                    .handle(|p, ctx, e| p.0.on_explode(ctx, e))?,
-                EXPLOSIONS,
-            ),
-            (
-                load.on::<event::BlockPiston>()
-                    .ignore_cancelled()
-                    .nested()
-                    .handle(|p, ctx, e| p.0.on_piston(ctx, e))?,
-                &[Attack::Piston][..],
-            ),
-            (
-                load.on::<event::EntityChangeBlock>()
-                    .ignore_cancelled()
-                    .nested()
-                    .handle(|p, ctx, e| p.0.on_change_block(ctx, e))?,
-                &[Attack::Enderman, Attack::Unknown],
-            ),
-            (
-                load.on::<event::BlockBurn>()
-                    .ignore_cancelled()
-                    .nested()
-                    .handle(|p, ctx, e| p.0.on_burn(ctx, e))?,
-                &[Attack::Fire],
-            ),
-            (
-                load.on::<event::action::BreakDoor>()
-                    .ignore_cancelled()
-                    .nested()
-                    .handle(|p, ctx, e| p.0.on_break_door(ctx, e))?,
-                &[Attack::Zombie],
-            ),
-            (
-                load.on::<event::InventoryMoveItem>()
-                    .ignore_cancelled()
-                    .nested()
-                    .handle(|p, ctx, e| p.0.on_move_item(ctx, e))?,
-                &[Attack::Hopper],
-            ),
-            (
-                load.on::<event::BlockDispense>()
-                    .ignore_cancelled()
-                    .nested()
-                    .handle(|p, ctx, e| p.0.on_dispense(ctx, e))?,
-                &[Attack::Redstone],
-            ),
-            (
-                load.on::<event::CrafterCraft>()
-                    .ignore_cancelled()
-                    .nested()
-                    .handle(|p, ctx, e| p.0.on_craft(ctx, e))?,
-                &[Attack::Redstone],
-            ),
-            (
-                load.on::<event::BlockPhysics>()
-                    .ignore_cancelled()
-                    .nested()
-                    .handle(|p, ctx, e| p.0.on_physics(ctx, e))?,
-                &[Attack::Redstone],
-            ),
-            (
-                load.on::<event::GenericGameEvent>()
-                    .ignore_cancelled()
-                    .nested()
-                    .handle(|p, ctx, e| p.0.on_signal(ctx, e))?,
-                &[Attack::Villager, Attack::Golem],
-            ),
-        ];
-        state.set_guards(guards);
+        register_players(load)?;
+        state.set_guards(register_guards(load)?);
 
         load.on_custom("lockblock:check")?
             .ignore_cancelled()
