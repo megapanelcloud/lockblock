@@ -63,6 +63,59 @@ pub fn copper(s: &Stage) -> Step {
     Ok(())
 }
 
+/// A door ignores updates from its own block only: a copper door of another age that is
+/// waxed or broken beside a powered door makes it read the signal.
+pub fn copper_door(s: &Stage) -> Step {
+    for (x, theirs, broken) in [
+        (-3, "exposed_copper_door", false),
+        (2, "waxed_copper_door", true),
+    ] {
+        s.door((x, 0, 0), "copper_door", "north", "left")?;
+        s.private((x, 1, 1), "south", &[])?;
+        s.build(&[((x - 1, 0, 0), "minecraft:redstone_block")])?;
+        s.wait(5)?;
+        s.no(
+            "redstone alone does not open the door",
+            s.is_open((x, 0, 0))?,
+        );
+        // In front of the door and a step down: LockBlock guards the blocks left and right
+        // of a door, and a stranger may not place a door at the same height.
+        let beside = (x, 0, -1);
+        s.build(&[((x, -1, -1), "minecraft:air")])?;
+        s.other.stand(s, (f64::from(x) + 0.5, 0.0, -2.5), beside)?;
+        s.other.hold(&format!("minecraft:{theirs}"), 1)?;
+        s.other.click(s, (x, -2, -1), Face::Up)?;
+        s.eq(
+            "the stranger's door stands",
+            s.kind(beside)?,
+            theirs.to_owned(),
+        );
+        if broken {
+            s.other.empty_hand()?;
+            s.other.smash(s, beside)?;
+            s.eq("the stranger broke it", s.kind(beside)?, AIR.to_owned());
+        } else {
+            // Without sneaking, the click would open the door instead.
+            s.other.hold("minecraft:honeycomb", 1)?;
+            s.other.sneak(s, true)?;
+            s.other.click(s, beside, Face::North)?;
+            s.other.sneak(s, false)?;
+            s.eq(
+                "the stranger waxed it",
+                s.kind(beside)?,
+                format!("waxed_{theirs}"),
+            );
+        }
+        s.wait(5)?;
+        let what = if broken { "breaks" } else { "is waxed" };
+        s.no(
+            &format!("the door stays closed when a {theirs} {what} beside it"),
+            s.is_open((x, 0, 0))?,
+        );
+    }
+    Ok(())
+}
+
 /// Powered shelves swap their items as one row.
 pub fn shelf(s: &Stage) -> Step {
     const SHELF: &str = "minecraft:oak_shelf[facing=south]";

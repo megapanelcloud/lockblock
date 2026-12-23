@@ -84,6 +84,7 @@ pub const ALL: &[Scenario] = &[
     of("bypass.nobody", bypass::nobody),
     of("bypass.shared_block", bypass::shared_block),
     of("bypass.copper", bypass::copper),
+    of("bypass.copper_door", bypass::copper_door),
     of("bypass.shelf", bypass::shelf),
     of("bypass.dropper", bypass::dropper),
     of("bypass.wind", bypass::wind),

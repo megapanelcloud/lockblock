@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.0.3
+
+Fixes a way around protections:
+
+- A stranger could open a protected copper door that had a redstone signal by waxing or breaking a copper door
+  of another age, or one that differs only in wax, next to it. LockBlock now ignores a neighbour update only
+  when it comes from exactly the same block, as the server does.
+
 ## 1.0.2
 
 ### Changed

@@ -233,6 +233,7 @@ impl<W: FnMut(String)> Builder<'_, W> {
             };
             self.states.set(state, facts);
         }
+        self.states.add_block(info.first_state);
         self.seen.insert(block.to_owned());
     }
 }

@@ -64,7 +64,8 @@ impl State {
         }
         crate::view!(self, ctx, e.world() => settings, view);
         let at = e.pos().into();
-        if would_move(&view, at, info, settings.states.get(e.source_state()))
+        let own_block = settings.states.same_block(e.state(), e.source_state());
+        if would_move(&view, at, info, own_block)
             && !self.machines_at_door(&view, at, info).redstone
         {
             e.cancel();
@@ -119,11 +120,12 @@ impl State {
     }
 }
 
-/// Whether a neighbour update from a block of the kind `source` opens or closes a door,
-/// trapdoor or fence gate. Most updates do not, and this costs far less than a search.
-fn would_move(view: &View<'_>, at: Pos, info: Info, source: Info) -> bool {
+/// Whether a neighbour update opens or closes a door, trapdoor or fence gate. Most updates
+/// do not, and this costs far less than a search. `own_block` says that the update comes from
+/// exactly the same block; a door ignores those, but not those of a copper door of another age.
+fn would_move(view: &View<'_>, at: Pos, info: Info, own_block: bool) -> bool {
     let is_door = info.class() == Class::Door;
-    if is_door && source.same_type(info) {
+    if is_door && own_block {
         return false;
     }
     // When the server does not say, the protection decides.

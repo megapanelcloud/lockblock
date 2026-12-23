@@ -222,6 +222,8 @@ const PAGE: usize = 64;
 pub struct StateTable {
     index: Vec<u16>,
     pages: Vec<[Info; PAGE]>,
+    /// The first state of every block with facts, sorted: a block's states follow each other.
+    blocks: Vec<u32>,
 }
 
 impl Default for StateTable {
@@ -229,6 +231,7 @@ impl Default for StateTable {
         StateTable {
             index: Vec::new(),
             pages: vec![[Info::NONE; PAGE]],
+            blocks: Vec::new(),
         }
     }
 }
@@ -261,9 +264,24 @@ impl StateTable {
         self.pages[usize::from(self.index[slot])][state % PAGE] = info;
     }
 
+    /// Notes where the states of one more block begin.
+    pub fn add_block(&mut self, first_state: u32) {
+        let at = self.blocks.partition_point(|&first| first < first_state);
+        self.blocks.insert(at, first_state);
+    }
+
+    /// Whether two states with facts belong to exactly the same block. A type can hold
+    /// several blocks, see [`family`].
+    pub fn same_block(&self, a: u32, b: u32) -> bool {
+        let block = |state| self.blocks.partition_point(|&first| first <= state);
+        self.get(a).same_type(self.get(b)) && block(a) == block(b)
+    }
+
     /// The memory it takes in bytes.
     pub fn bytes(&self) -> usize {
-        self.index.len() * size_of::<u16>() + self.pages.len() * size_of::<[Info; PAGE]>()
+        self.index.len() * size_of::<u16>()
+            + self.pages.len() * size_of::<[Info; PAGE]>()
+            + self.blocks.len() * size_of::<u32>()
     }
 }
 
@@ -325,6 +343,23 @@ pub(crate) mod tests {
             "minecraft:copper_trapdoor"
         );
         assert_eq!(family("minecraft:chest"), "minecraft:chest");
+    }
+
+    #[test]
+    fn copper_doors_of_another_age_are_another_block() {
+        const DOOR: &str = "minecraft:copper_door[facing=east,half=lower,hinge=left,open=false]";
+        let door = info(Class::Door, 2, DOOR);
+        let mut table = StateTable::default();
+        // Two blocks of one type, such as `copper_door` and `waxed_copper_door`.
+        for first in [200, 100] {
+            table.add_block(first);
+            table.set(first, door);
+            table.set(first + 63, door);
+        }
+        assert!(table.same_block(100, 163));
+        assert!(!table.same_block(163, 200));
+        assert!(table.get(163).same_type(table.get(200)));
+        assert!(!table.same_block(0, 0));
     }
 
     #[test]
