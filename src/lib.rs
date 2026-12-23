@@ -13,25 +13,17 @@ use crate::config::Attack;
 use crate::state::State;
 
 pub mod access;
-pub mod building;
-pub mod cache;
-pub mod claims;
 pub mod commands;
 pub mod config;
-pub mod doors;
-pub mod environment;
-pub mod finder;
-pub mod interact;
+pub mod events;
+pub mod logic;
 pub mod messages;
 pub mod permissions;
-pub mod piston;
 pub mod placeholders;
 pub mod players;
-pub mod pos;
 pub mod settings;
-pub mod sign;
 pub mod state;
-pub mod states;
+pub mod storage;
 pub mod world;
 
 /// The plugin.

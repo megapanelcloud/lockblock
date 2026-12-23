@@ -4,9 +4,16 @@
 //! `PublicBukkitValues` with the keys `blocklocker:header` and `blocklocker:profile_1` to
 //! `profile_6`. A world can move between the two plugins in both directions.
 
+mod profile;
+mod text;
+
 use soulshale_plugin::nbt::{Compound, Nbt};
 
-use crate::pos::Pos;
+use crate::logic::pos::Pos;
+
+pub use profile::Profile;
+use text::messages;
+pub use text::{format_uuid, parse_uuid, same_word, side_lines, strip_codes};
 
 /// The block entity key of plugin data, as Bukkit servers save it.
 const DATA: &str = "PublicBukkitValues";
@@ -96,160 +103,6 @@ impl Tags {
     }
 }
 
-/// Who a line of a sign lets in.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub enum Profile {
-    /// A player; an empty line is a player without a name.
-    Player {
-        /// The name.
-        name: String,
-        /// The UUID, once the server saw the player.
-        uuid: Option<u128>,
-    },
-    /// `[Everyone]`.
-    Everyone,
-    /// `[Redstone]`: hoppers and redstone.
-    Redstone,
-    /// `[Golem]`: copper golems.
-    Golem,
-    /// `[Timer:3]`: closes doors after so many seconds.
-    Timer(u8),
-    /// `[name]`: the members of a group.
-    Group(String),
-    /// `+name+`: the leaders of a group.
-    Leader(String),
-}
-
-impl Profile {
-    /// The profile of a player.
-    pub fn player(name: impl Into<String>, uuid: Option<u128>) -> Profile {
-        Profile::Player {
-            name: name.into(),
-            uuid,
-        }
-    }
-
-    /// What a line written by a player means.
-    pub fn parse(tags: &Tags, line: &str) -> Profile {
-        let line = line.trim();
-        let any = |words: &[String], inner: &str| words.iter().any(|w| same_word(w, inner));
-        if let Some(inner) = wrapped(line, '[', ']') {
-            if any(&tags.everyone, inner) {
-                return Profile::Everyone;
-            }
-            if any(&tags.redstone, inner) {
-                return Profile::Redstone;
-            }
-            if any(&tags.golem, inner) {
-                return Profile::Golem;
-            }
-            if let Some((word, seconds)) = inner.split_once(':')
-                && any(&tags.timer, word)
-            {
-                let digit = seconds.trim_start().chars().next();
-                let seconds = digit.and_then(|c| c.to_digit(10)).unwrap_or(1);
-                return Profile::Timer(clamp_timer(i64::from(seconds)));
-            }
-            return Profile::Group(inner.to_owned());
-        }
-        if let Some(inner) = wrapped(line, '+', '+') {
-            return Profile::Leader(inner.to_owned());
-        }
-        // LockettePro wrote `Name#UUID`.
-        if let Some((name, uuid)) = line.split_once('#')
-            && !name.is_empty()
-            && let Some(uuid) = parse_uuid(uuid)
-        {
-            return Profile::player(name, Some(uuid));
-        }
-        Profile::player(line, None)
-    }
-
-    /// The profile of saved data.
-    fn load(data: &Compound) -> Option<Profile> {
-        let text = |key: &str| data.get(key).and_then(Nbt::as_str).map(str::to_owned);
-        if let Some(name) = text("blocklocker:n") {
-            let uuid = match data.get("blocklocker:u") {
-                Some(Nbt::LongArray(v)) => match v[..] {
-                    [high, low] => Some(
-                        (u128::from(high.cast_unsigned()) << 64) | u128::from(low.cast_unsigned()),
-                    ),
-                    _ => None,
-                },
-                _ => None,
-            };
-            return Some(Profile::Player { name, uuid });
-        }
-        if data.get("blocklocker:e").is_some() {
-            return Some(Profile::Everyone);
-        }
-        if data.get("blocklocker:r").is_some() {
-            return Some(Profile::Redstone);
-        }
-        if data.get("blocklocker:go").is_some() {
-            return Some(Profile::Golem);
-        }
-        if let Some(seconds) = data.get("blocklocker:t").and_then(Nbt::as_i64) {
-            return Some(Profile::Timer(clamp_timer(seconds)));
-        }
-        text("blocklocker:g")
-            .map(Profile::Group)
-            .or_else(|| text("blocklocker:l").map(Profile::Leader))
-    }
-
-    /// The saved data of a profile.
-    #[allow(
-        clippy::cast_possible_truncation,
-        reason = "the two halves of the UUID, as Java's long array holds them"
-    )]
-    fn save(&self) -> Compound {
-        let data = Compound::new();
-        match self {
-            Profile::Player { name, uuid } => {
-                let data = data.with("blocklocker:n", Nbt::String(name.clone()));
-                match uuid {
-                    Some(id) => data.with(
-                        "blocklocker:u",
-                        Nbt::LongArray(vec![
-                            ((id >> 64) as u64).cast_signed(),
-                            (*id as u64).cast_signed(),
-                        ]),
-                    ),
-                    None => data,
-                }
-            }
-            Profile::Everyone => data.with("blocklocker:e", Nbt::Byte(1)),
-            Profile::Redstone => data.with("blocklocker:r", Nbt::Byte(1)),
-            Profile::Golem => data.with("blocklocker:go", Nbt::Byte(1)),
-            Profile::Timer(seconds) => data.with("blocklocker:t", Nbt::Int(i32::from(*seconds))),
-            Profile::Group(name) => data.with("blocklocker:g", Nbt::String(name.clone())),
-            Profile::Leader(name) => data.with("blocklocker:l", Nbt::String(name.clone())),
-        }
-    }
-
-    /// Whether the line is empty.
-    pub fn is_empty(&self) -> bool {
-        matches!(self, Profile::Player { name, uuid: None } if name.is_empty())
-    }
-
-    /// The line of a sign that means this profile.
-    pub fn line(&self, tags: &Tags) -> String {
-        let tag = |words: &[String]| format!("[{}]", words.first().map_or("", String::as_str));
-        match self {
-            Profile::Player { name, .. } => name.clone(),
-            Profile::Everyone => tag(&tags.everyone),
-            Profile::Redstone => tag(&tags.redstone),
-            Profile::Golem => tag(&tags.golem),
-            Profile::Timer(seconds) => {
-                let word = tags.timer.first().map_or("", String::as_str);
-                format!("[{word}:{seconds}]")
-            }
-            Profile::Group(name) => format!("[{name}]"),
-            Profile::Leader(name) => format!("+{name}+"),
-        }
-    }
-}
-
 /// A profile and the text its line shows.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Entry {
@@ -288,18 +141,6 @@ pub struct Sign {
     pub entries: Vec<Entry>,
     /// Whether its saved data does not match its text, so that it should be written again.
     pub stale: bool,
-}
-
-/// The visible lines of one side of a sign block entity, without formatting.
-pub fn side_lines(tree: &Compound, front: bool) -> [String; 4] {
-    let mut lines: [String; 4] = Default::default();
-    for (line, message) in lines.iter_mut().zip(messages(tree, front)) {
-        plain(message, line);
-        if line.contains('§') {
-            *line = strip_codes(line);
-        }
-    }
-    lines
 }
 
 impl Sign {
@@ -411,83 +252,6 @@ impl Sign {
             );
         }
         changes.with(DATA, Nbt::Compound(data))
-    }
-}
-
-/// A line's text without formatting codes.
-pub fn strip_codes(line: &str) -> String {
-    let mut out = String::with_capacity(line.len());
-    let mut chars = line.chars();
-    while let Some(c) = chars.next() {
-        if c == '§' {
-            chars.next();
-        } else {
-            out.push(c);
-        }
-    }
-    out
-}
-
-/// Parses a UUID with hyphens.
-pub fn parse_uuid(text: &str) -> Option<u128> {
-    let bytes = text.as_bytes();
-    let hyphens = [8, 13, 18, 23];
-    if bytes.len() != 36 || hyphens.iter().any(|&i| bytes[i] != b'-') {
-        return None;
-    }
-    let digits: String = text.chars().filter(|&c| c != '-').collect();
-    if digits.len() != 32 || !digits.bytes().all(|b| b.is_ascii_hexdigit()) {
-        return None;
-    }
-    u128::from_str_radix(&digits, 16).ok()
-}
-
-/// A UUID with hyphens.
-pub fn format_uuid(uuid: u128) -> String {
-    let digits = format!("{uuid:032x}");
-    let parts = [0..8, 8..12, 12..16, 16..20, 20..32].map(|part| &digits[part]);
-    parts.join("-")
-}
-
-/// Whether two words are the same without regard to case.
-pub fn same_word(a: &str, b: &str) -> bool {
-    a.eq_ignore_ascii_case(b)
-        || (!(a.is_ascii() && b.is_ascii()) && a.to_lowercase() == b.to_lowercase())
-}
-
-/// The inside of `[...]` or `+...+`, if there is one.
-fn wrapped(line: &str, open: char, close: char) -> Option<&str> {
-    line.strip_prefix(open)?
-        .strip_suffix(close)
-        .filter(|inner| !inner.is_empty())
-}
-
-fn clamp_timer(seconds: i64) -> u8 {
-    u8::try_from(seconds.clamp(1, 9)).unwrap_or(1)
-}
-
-fn messages(tree: &Compound, front: bool) -> &[Nbt] {
-    tree.get(if front { FRONT } else { BACK })
-        .and_then(Nbt::as_compound)
-        .and_then(|side| side.get("messages"))
-        .and_then(Nbt::as_list)
-        .unwrap_or_default()
-}
-
-/// Appends the words of a text component.
-fn plain(text: &Nbt, out: &mut String) {
-    match text {
-        Nbt::String(s) => out.push_str(s),
-        Nbt::List(parts) => parts.iter().for_each(|p| plain(p, out)),
-        Nbt::Compound(c) => {
-            // An element of a mixed list is wrapped in a compound with an empty key.
-            for key in ["", "text", "extra"] {
-                if let Some(part) = c.get(key) {
-                    plain(part, out);
-                }
-            }
-        }
-        _ => {}
     }
 }
 

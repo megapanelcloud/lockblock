@@ -4,8 +4,8 @@ use std::collections::BTreeMap;
 
 use soulshale_plugin::Config;
 
+use crate::logic::sign::Tags;
 use crate::messages::Msg;
-use crate::sign::Tags;
 
 /// The `config.toml` a new server gets.
 pub const DEFAULTS: &str = include_str!("../config.toml");

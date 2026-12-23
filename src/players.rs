@@ -7,8 +7,8 @@ use std::time::{Duration, Instant};
 use soulshale_plugin::{Uuid, WorldHandle};
 
 use crate::access::Access;
-use crate::pos::Pos;
-use crate::states::Class;
+use crate::logic::pos::Pos;
+use crate::logic::states::Class;
 
 /// The time between two chest hints.
 const HINT_PAUSE: Duration = Duration::from_secs(120);

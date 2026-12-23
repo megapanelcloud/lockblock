@@ -4,12 +4,7 @@
 //! head is still in the way when the server looks for them. This follows the same rules as
 //! the game, from the block in front of the head.
 
-use soulshale_plugin::abi::data::{block_type_flag, push_reaction};
-use soulshale_plugin::raw;
-
-use crate::pos::{Dir, Pos};
-use crate::settings::Keys;
-use crate::world::View;
+use crate::logic::pos::{Dir, Pos};
 
 /// The most blocks a piston moves.
 const MAX_MOVED: usize = 12;
@@ -74,34 +69,6 @@ pub fn pulled(piston: Pos, facing: Dir, reaction: impl Fn(Pos) -> Reaction) -> V
     }
     moved.append(&mut broken);
     moved
-}
-
-/// What pistons do with the block at a position.
-pub fn reaction(view: &View<'_>, keys: &Keys, pos: Pos) -> Reaction {
-    let Some(state) = view.state(pos) else {
-        return Reaction::Stops;
-    };
-    if keys.is_air(state) {
-        return Reaction::Air;
-    }
-    if keys.draggers.contains(&state) {
-        return Reaction::Drags;
-    }
-    let Ok(info) = raw::data::block_state_info(state) else {
-        return Reaction::Stops;
-    };
-    let has_block_entity = raw::blocks::state_type(state)
-        .and_then(raw::data::block_type)
-        .is_ok_and(|t| t.flags & block_type_flag::BLOCK_ENTITY != 0);
-    if info.destroy_speed < 0.0 || has_block_entity {
-        return Reaction::Stops;
-    }
-    match info.push_reaction {
-        push_reaction::NORMAL => Reaction::Moves,
-        push_reaction::DESTROY => Reaction::Breaks,
-        push_reaction::PUSH_ONLY => Reaction::PushOnly,
-        _ => Reaction::Stops,
-    }
 }
 
 #[cfg(test)]

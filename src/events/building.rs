@@ -6,14 +6,14 @@ use soulshale_plugin::event::PlayerBlockEvent;
 use soulshale_plugin::{Ctx, Event as _, Owner, Result, Uuid, WorldHandle, scheduler};
 
 use crate::access::{Visitor, is_expired};
-use crate::claims::destroy_sign;
-use crate::finder::{Blocks, Protection, Search};
+use crate::events::sign_change::destroy_sign;
+use crate::logic::finder::{Blocks, Protection, Search};
+use crate::logic::pos::{Dir, Pos};
+use crate::logic::sign::Kind;
+use crate::logic::states::Class;
 use crate::messages::Msg;
 use crate::permissions as node;
-use crate::pos::{Dir, Pos};
-use crate::sign::Kind;
 use crate::state::State;
-use crate::states::Class;
 use crate::world::View;
 
 impl State {

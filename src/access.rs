@@ -9,9 +9,9 @@ use soulshale_plugin::scoreboard::Team;
 use soulshale_plugin::services::Groups;
 use soulshale_plugin::{OfflinePlayer, Player, Uuid, WorldHandle, raw};
 
-use crate::finder::Protection;
+use crate::logic::finder::Protection;
+use crate::logic::sign::{Profile, same_word};
 use crate::permissions as node;
-use crate::sign::{Profile, same_word};
 use crate::world;
 
 /// Names of groups come from signs: only so many get a permission node of their own.

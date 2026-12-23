@@ -1,0 +1,84 @@
+//! `/lockblock set`: changes a line of a sign.
+
+use std::sync::Arc;
+
+use soulshale_plugin::{Ctx, Invocation, Player, Result, Sender, Uuid};
+
+use super::{looked_at, reply};
+use crate::access::Visitor;
+use crate::logic::finder::{Blocks, Search};
+use crate::logic::sign::{Entry, Kind, MAX_NAME, Profile, strip_codes};
+use crate::messages::Msg;
+use crate::permissions as node;
+use crate::settings::Settings;
+use crate::state::State;
+use crate::world::View;
+
+impl State {
+    pub(super) fn set_line(self: &Arc<State>, ctx: &Ctx<'_>, inv: &Invocation<'_>) -> Result<i32> {
+        let Some(settings) = self.settings() else {
+            return Ok(0);
+        };
+        let Sender::Player(uuid) = inv.sender() else {
+            reply(inv, &settings, Msg::CannotBeUsedByConsole, &[])?;
+            return Ok(0);
+        };
+        let result = self.try_set_line(ctx, inv, &settings, uuid)?;
+        reply(inv, &settings, result, &[])?;
+        Ok(i32::from(result == Msg::UpdatedSign))
+    }
+
+    fn try_set_line(
+        &self,
+        ctx: &Ctx<'_>,
+        inv: &Invocation<'_>,
+        settings: &Settings,
+        uuid: Uuid,
+    ) -> Result<Msg> {
+        let tags = &settings.values.tags;
+        let world = Player::new(uuid).info()?.world;
+        let view = View::new(ctx, world, settings);
+        let line = inv.int("line").unwrap_or(0);
+        let Some(index) = usize::try_from(line)
+            .ok()
+            .filter(|line| (2..=4).contains(line))
+            .map(|line| line - 2)
+        else {
+            return Ok(Msg::LineNumberOutOfBounds);
+        };
+        let written = strip_codes(inv.string("text").unwrap_or_default());
+        let entry = Entry::written(tags, &written);
+        if matches!(entry.profile, Profile::Player { .. }) && entry.text.chars().count() > MAX_NAME
+        {
+            return Ok(Msg::PlayerNameTooLong);
+        }
+        let looked = looked_at(ctx, uuid)?.filter(|&at| view.sign(at).is_some());
+        let Some(at) = looked.or_else(|| self.players.selected(uuid, world)) else {
+            return Ok(Msg::NoSignSelected);
+        };
+        let Some(who) = Visitor::of(uuid, world) else {
+            return Ok(Msg::NoSignSelected);
+        };
+        let Some(mut protection) = view.finder().find(at, Search::All) else {
+            return Ok(Msg::NoSignSelected);
+        };
+        let admin = who.can(node::ADMIN);
+        if !admin && !self.rules.is_owner(&protection, &who) {
+            return Ok(Msg::CannotChangeSign);
+        }
+        let Some(sign) = protection.signs.iter_mut().find(|s| s.pos == at) else {
+            return Ok(Msg::NoSignSelected);
+        };
+        if index == 0 && sign.kind == Kind::Private && !admin {
+            return Ok(Msg::CannotEditOwner);
+        }
+        let Some(slot) = sign.entries.get_mut(index) else {
+            return Ok(Msg::LineNumberOutOfBounds);
+        };
+        *slot = entry;
+        sign.stale = true;
+        self.update_signs(&view, &mut protection);
+        self.cache.clear();
+        Ok(Msg::UpdatedSign)
+    }
+}

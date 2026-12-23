@@ -1,13 +1,13 @@
 //! The server's blocks as the finder reads them, and writing signs back.
 
 use soulshale_plugin::nbt::Compound;
-use soulshale_plugin::{BlockBox, Ctx, Error, Result, World, WorldHandle, raw};
+use soulshale_plugin::{BlockBox, Ctx, World, WorldHandle, raw};
 
-use crate::finder::{Blocks, Finder};
-use crate::pos::Pos;
+use crate::logic::finder::{Blocks, Finder};
+use crate::logic::pos::Pos;
+use crate::logic::sign::Sign;
+use crate::logic::states::Info;
 use crate::settings::Settings;
-use crate::sign::Sign;
-use crate::states::Info;
 
 /// The blocks of a world on its owner.
 #[derive(Clone, Copy, Debug)]
@@ -49,20 +49,6 @@ impl<'a> View<'a> {
     pub fn block_entity(&self, pos: Pos) -> Option<Compound> {
         let bytes = raw::blocks::entity_nbt_bytes(self.ctx, self.world, pos.into()).ok()?;
         Compound::from_bytes(&bytes).ok()
-    }
-
-    /// Writes a protection sign: its text and its saved data in one step.
-    pub fn save_sign(&self, sign: &Sign) -> Result<()> {
-        let tree = self
-            .block_entity(sign.pos)
-            .ok_or_else(|| Error::msg("the sign is gone"))?;
-        let changes = sign.changes(&self.settings.values.tags, &tree);
-        raw::blocks::merge_entity_nbt_bytes(
-            self.ctx,
-            self.world,
-            sign.pos.into(),
-            &changes.to_bytes(),
-        )
     }
 }
 

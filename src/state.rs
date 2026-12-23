@@ -7,24 +7,21 @@ use std::sync::{Arc, Mutex, OnceLock, PoisonError, RwLock};
 
 use soulshale_plugin::services::{self, Action};
 use soulshale_plugin::{
-    Config, Ctx, DataHolder, Error, Player, Result, Subscription, Uuid, World, WorldHandle, raw,
+    Config, Ctx, Error, Player, Result, Subscription, Uuid, World, WorldHandle, raw,
 };
 
 use crate::access::{Rules, Visitor};
-use crate::cache::{Cache, Machines};
 use crate::config::{Attack, DEFAULTS, Values};
-use crate::doors::Timers;
-use crate::finder::{Blocks, Finder, Protection, Search};
+use crate::logic::cache::{Cache, Machines};
+use crate::logic::doors::Timers;
+use crate::logic::finder::{Blocks, Finder, Protection, Search};
+use crate::logic::pos::{Dir, Pos};
+use crate::logic::sign::{Entry, Profile, format_uuid};
+use crate::logic::states::{Class, Info};
 use crate::permissions as node;
 use crate::players::Players;
-use crate::pos::{Dir, Pos};
 use crate::settings::Settings;
-use crate::sign::{Entry, Profile, format_uuid};
-use crate::states::{Class, Info};
 use crate::world::{self, View};
-
-/// The key of a player's count of protections, in the plugin's namespace.
-const CREATED: &str = "created";
 
 /// The state of the plugin.
 #[derive(Debug)]
@@ -208,27 +205,6 @@ impl State {
             world.dimension
         );
         Ok(!ctx.fire(self.protect_event, data.as_bytes())?)
-    }
-
-    /// Counts a protection a player created.
-    pub fn count_created(&self, ctx: &Ctx<'_>, player: Uuid) -> Result<()> {
-        let data = ctx.entity(player);
-        let count = data
-            .get_data::<i32>(CREATED)
-            .ok()
-            .flatten()
-            .unwrap_or(0)
-            .saturating_add(1);
-        data.put_data(CREATED, count)?;
-        self.players.set_created(player, count);
-        Ok(())
-    }
-
-    /// Reads the count of a player who joined.
-    pub fn load_created(&self, ctx: &Ctx<'_>, player: Uuid) {
-        if let Ok(Some(count)) = ctx.entity(player).get_data::<i32>(CREATED) {
-            self.players.set_created(player, count);
-        }
     }
 }
 

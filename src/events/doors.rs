@@ -1,8 +1,6 @@
 //! Opens and closes protected doors, trapdoors and fence gates.
 
-use std::collections::HashMap;
-use std::collections::hash_map::Entry;
-use std::sync::{Arc, Mutex, PoisonError};
+use std::sync::Arc;
 
 use soulshale_plugin::abi::blocks::set_mode;
 use soulshale_plugin::abi::players::{SoundSpec, sound_source};
@@ -13,45 +11,12 @@ use soulshale_plugin::{
     scheduler,
 };
 
-use crate::finder::{Blocks, Protection, Search};
-use crate::pos::{Dir, Pos};
+use crate::logic::doors::sound_name;
+use crate::logic::finder::{Blocks, Protection, Search};
+use crate::logic::pos::{Dir, Pos};
+use crate::logic::states::{Class, split_state};
 use crate::state::State;
-use crate::states::{Class, split_state};
 use crate::world::View;
-
-type Place = (u32, u32, Pos);
-
-/// The doors that will close. Only the last time a door was opened counts.
-#[derive(Debug, Default)]
-pub struct Timers(Mutex<(u64, HashMap<Place, u64>)>);
-
-impl Timers {
-    fn start(&self, place: Place) -> u64 {
-        let mut timers = self.0.lock().unwrap_or_else(PoisonError::into_inner);
-        timers.0 += 1;
-        let ticket = timers.0;
-        timers.1.insert(place, ticket);
-        ticket
-    }
-
-    /// Whether no door will close.
-    fn is_empty(&self) -> bool {
-        let timers = self.0.lock().unwrap_or_else(PoisonError::into_inner);
-        timers.1.is_empty()
-    }
-
-    /// Whether the timer with this ticket still counts; it is over then.
-    fn finish(&self, place: Place, ticket: u64) -> bool {
-        let mut timers = self.0.lock().unwrap_or_else(PoisonError::into_inner);
-        match timers.1.entry(place) {
-            Entry::Occupied(e) if *e.get() == ticket => {
-                e.remove();
-                true
-            }
-            _ => false,
-        }
-    }
-}
 
 /// Who hears a door.
 #[derive(Clone, Copy, Debug)]
@@ -110,27 +75,6 @@ pub fn set_open(
         }
     }
     Ok(())
-}
-
-/// The sound of a door, trapdoor or gate.
-fn sound_name(block: &str, open: bool) -> Option<String> {
-    let block = block.strip_prefix("minecraft:").unwrap_or(block);
-    let (material, shape) = ["_fence_gate", "_trapdoor", "_door"]
-        .into_iter()
-        .find_map(|shape| Some((block.strip_suffix(shape)?, shape)))?;
-    let family = match material {
-        "iron" => "iron",
-        "crimson" | "warped" => "nether_wood",
-        "bamboo" => "bamboo_wood",
-        "cherry" => "cherry_wood",
-        m if m.ends_with("copper") => "copper",
-        _ if shape == "_fence_gate" => "",
-        _ => "wooden",
-    };
-    let name = format!("{family}{shape}");
-    let name = name.trim_start_matches('_');
-    let action = if open { "open" } else { "close" };
-    Some(format!("minecraft:block.{name}.{action}"))
 }
 
 fn play(view: &View<'_>, pos: Pos, block: &str, open: bool, sound: Sound) -> Result<()> {
@@ -210,42 +154,5 @@ impl State {
             }
             _ => Ok(()),
         }
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn only_the_last_timer_counts() {
-        let timers = Timers::default();
-        let door = (0, 1, Pos::new(1, 2, 3));
-        let first = timers.start(door);
-        let second = timers.start(door);
-        assert!(!timers.finish(door, first));
-        assert!(timers.finish(door, second));
-        assert!(!timers.finish(door, second));
-        assert!(timers.is_empty());
-    }
-
-    #[test]
-    fn blocks_sound_like_their_material() {
-        for (block, sound) in [
-            ("oak_door", "wooden_door.open"),
-            ("pale_oak_trapdoor", "wooden_trapdoor.open"),
-            ("spruce_fence_gate", "fence_gate.open"),
-            ("warped_fence_gate", "nether_wood_fence_gate.open"),
-            ("cherry_door", "cherry_wood_door.open"),
-            ("bamboo_trapdoor", "bamboo_wood_trapdoor.open"),
-            ("iron_door", "iron_door.open"),
-            ("waxed_oxidized_copper_door", "copper_door.open"),
-        ] {
-            assert_eq!(
-                sound_name(&format!("minecraft:{block}"), true).unwrap(),
-                format!("minecraft:block.{sound}")
-            );
-        }
-        assert!(sound_name("minecraft:lever", true).is_none());
     }
 }

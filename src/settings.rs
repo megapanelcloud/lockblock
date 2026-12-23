@@ -7,7 +7,7 @@ use std::collections::HashSet;
 use soulshale_plugin::{Key, Result, block_type, raw, tag_entries};
 
 use crate::config::Values;
-use crate::states::{Class, Info, MAX_TYPES, StateTable, split_state};
+use crate::logic::states::{Class, Info, MAX_TYPES, StateTable, split_state};
 
 /// The keys and states the handlers compare with.
 #[derive(Clone, Copy, Debug)]

@@ -164,7 +164,7 @@ fn fill(template: &str, owner: Option<&str>, resolve: impl Fn(&str) -> Option<St
 
 /// Text that MiniMessage shows as it is.
 fn escape(text: &str) -> String {
-    crate::sign::strip_codes(text)
+    crate::logic::sign::strip_codes(text)
         .replace('\\', "\\\\")
         .replace('<', "\\<")
 }

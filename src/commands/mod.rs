@@ -1,22 +1,18 @@
 //! `/lockblock` and its short form `/lb`.
 
-use std::sync::Arc;
+mod info;
+mod set;
 
 use soulshale_plugin::abi::worlds::{ray_hit, raytrace_flag};
 use soulshale_plugin::{ArgType, Command, Invocation, Sender};
 use soulshale_plugin::{Concurrent, Ctx, Load, Player, Result, Text, Uuid, Vec3};
 
 use crate::LockBlock;
-use crate::access::Visitor;
-use crate::finder::{Blocks, Search};
+use crate::logic::pos::Pos;
 use crate::messages::Msg;
 use crate::permissions as node;
-use crate::pos::Pos;
 use crate::settings::Settings;
-use crate::sign::{Entry, Kind, MAX_NAME, Profile, strip_codes};
 use crate::state::State;
-use crate::states::Class;
-use crate::world::View;
 
 /// How far a player can look at a block, in blocks.
 const REACH: f64 = 6.0;
@@ -125,122 +121,6 @@ fn direction(yaw: f32, pitch: f32) -> Vec3 {
 }
 
 impl State {
-    fn show_info(&self, ctx: &Ctx<'_>, inv: &Invocation<'_>) -> Result<i32> {
-        let Some(settings) = self.settings() else {
-            return Ok(0);
-        };
-        let Sender::Player(uuid) = inv.sender() else {
-            reply(inv, &settings, Msg::CannotBeUsedByConsole, &[])?;
-            return Ok(0);
-        };
-        let world = Player::new(uuid).info()?.world;
-        let view = View::new(ctx, world, &settings);
-        let finder = view.finder();
-        let Some(at) = looked_at(ctx, uuid)? else {
-            reply(inv, &settings, Msg::NoProtection, &[])?;
-            return Ok(0);
-        };
-        let Some(protection) = finder.find(at, Search::All) else {
-            let free = finder.protectable(at).is_some();
-            let msg = if free {
-                Msg::InfoUnclaimed
-            } else {
-                Msg::NoProtection
-            };
-            reply(inv, &settings, msg, &[])?;
-            return Ok(0);
-        };
-        let class = protection.class.name();
-        reply(
-            inv,
-            &settings,
-            Msg::InfoTitle,
-            &[protection.owner_name(), class],
-        )?;
-        let users: Vec<&str> = protection
-            .signs
-            .iter()
-            .flat_map(|s| &s.entries)
-            .filter(|e| !matches!(e.profile, Profile::Timer(_)) && !e.profile.is_empty())
-            .map(|e| e.text.as_str())
-            .collect();
-        reply(inv, &settings, Msg::InfoUsers, &[&users.join(", ")])?;
-        let seconds = protection
-            .timer()
-            .map_or(settings.values.close_after, u32::from);
-        if seconds > 0 && protection.class != Class::Container {
-            reply(inv, &settings, Msg::InfoTimer, &[&seconds.to_string()])?;
-        }
-        Ok(1)
-    }
-
-    fn set_line(self: &Arc<State>, ctx: &Ctx<'_>, inv: &Invocation<'_>) -> Result<i32> {
-        let Some(settings) = self.settings() else {
-            return Ok(0);
-        };
-        let Sender::Player(uuid) = inv.sender() else {
-            reply(inv, &settings, Msg::CannotBeUsedByConsole, &[])?;
-            return Ok(0);
-        };
-        let result = self.try_set_line(ctx, inv, &settings, uuid)?;
-        reply(inv, &settings, result, &[])?;
-        Ok(i32::from(result == Msg::UpdatedSign))
-    }
-
-    fn try_set_line(
-        &self,
-        ctx: &Ctx<'_>,
-        inv: &Invocation<'_>,
-        settings: &Settings,
-        uuid: Uuid,
-    ) -> Result<Msg> {
-        let tags = &settings.values.tags;
-        let world = Player::new(uuid).info()?.world;
-        let view = View::new(ctx, world, settings);
-        let line = inv.int("line").unwrap_or(0);
-        let Some(index) = usize::try_from(line)
-            .ok()
-            .filter(|line| (2..=4).contains(line))
-            .map(|line| line - 2)
-        else {
-            return Ok(Msg::LineNumberOutOfBounds);
-        };
-        let written = strip_codes(inv.string("text").unwrap_or_default());
-        let entry = Entry::written(tags, &written);
-        if matches!(entry.profile, Profile::Player { .. }) && entry.text.chars().count() > MAX_NAME
-        {
-            return Ok(Msg::PlayerNameTooLong);
-        }
-        let looked = looked_at(ctx, uuid)?.filter(|&at| view.sign(at).is_some());
-        let Some(at) = looked.or_else(|| self.players.selected(uuid, world)) else {
-            return Ok(Msg::NoSignSelected);
-        };
-        let Some(who) = Visitor::of(uuid, world) else {
-            return Ok(Msg::NoSignSelected);
-        };
-        let Some(mut protection) = view.finder().find(at, Search::All) else {
-            return Ok(Msg::NoSignSelected);
-        };
-        let admin = who.can(node::ADMIN);
-        if !admin && !self.rules.is_owner(&protection, &who) {
-            return Ok(Msg::CannotChangeSign);
-        }
-        let Some(sign) = protection.signs.iter_mut().find(|s| s.pos == at) else {
-            return Ok(Msg::NoSignSelected);
-        };
-        if index == 0 && sign.kind == Kind::Private && !admin {
-            return Ok(Msg::CannotEditOwner);
-        }
-        let Some(slot) = sign.entries.get_mut(index) else {
-            return Ok(Msg::LineNumberOutOfBounds);
-        };
-        *slot = entry;
-        sign.stale = true;
-        self.update_signs(&view, &mut protection);
-        self.cache.clear();
-        Ok(Msg::UpdatedSign)
-    }
-
     fn reload_command(&self, inv: &Invocation<'_>) -> Result<i32> {
         let result = self.reload();
         let Some(settings) = self.settings() else {

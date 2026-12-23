@@ -3,7 +3,7 @@
 //! The hot events (redstone, hoppers, explosions) only look a state up here: a state that has
 //! nothing to do with a protection costs two array reads and no call to the server.
 
-use crate::pos::Dir;
+use crate::logic::pos::Dir;
 
 /// What a block is for the plugin.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

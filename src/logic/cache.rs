@@ -10,7 +10,7 @@ use std::time::Instant;
 
 use soulshale_plugin::WorldHandle;
 
-use crate::pos::Pos;
+use crate::logic::pos::Pos;
 
 /// How long an answer counts, in seconds. Signs changed by players count at once; this is for
 /// what changes them without the plugin noticing (`/setblock`, a world edit).

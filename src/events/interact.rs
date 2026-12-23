@@ -3,21 +3,21 @@
 use std::sync::Arc;
 
 use soulshale_plugin::abi::events::interact;
+use soulshale_plugin::abi::game_mode;
 use soulshale_plugin::abi::hand;
 use soulshale_plugin::event::{InteractEvent, LecternEvent};
-use soulshale_plugin::{Ctx, Event as _, Result};
+use soulshale_plugin::{Ctx, Event as _, Player, Result, Uuid};
 
 use crate::access::{Access, Visitor};
-use crate::claims::{is_spectator, uses_item_sneaking};
-use crate::doors::{self, Sound};
-use crate::finder::{Protection, Search};
+use crate::events::doors::{self, Sound};
+use crate::logic::finder::{Protection, Search};
+use crate::logic::pos::{Dir, Pos};
+use crate::logic::sign::Kind;
+use crate::logic::states::{Class, Info};
 use crate::messages::Msg;
 use crate::permissions as node;
 use crate::players::Last;
-use crate::pos::{Dir, Pos};
-use crate::sign::Kind;
 use crate::state::{State, world_of};
-use crate::states::{Class, Info};
 use crate::world::View;
 
 /// A click on a protected block.
@@ -191,4 +191,17 @@ fn denied(click: &Click<'_>, protection: &Protection, e: &mut InteractEvent<'_>)
         );
     }
     Ok(())
+}
+
+/// Whether a player looks at a block with something in a hand that sneaking would use.
+pub fn uses_item_sneaking(ctx: &Ctx<'_>, player: Uuid) -> Result<bool> {
+    let entity = ctx.entity(player);
+    Ok(entity.sneaking()?
+        && (!entity.slot("weapon.mainhand")?.is_empty()
+            || !entity.slot("weapon.offhand")?.is_empty()))
+}
+
+/// Whether a player is a spectator, who moves nothing.
+pub fn is_spectator(player: Uuid) -> Result<bool> {
+    Ok(Player::new(player).info()?.game_mode == game_mode::SPECTATOR)
 }
