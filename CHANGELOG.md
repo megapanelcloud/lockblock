@@ -1,5 +1,33 @@
 # Changelog
 
+## 1.0.1
+
+Fixes ways around protections:
+
+- A block that holds several protections counts for all of them: a trapdoor or a second door can no longer be
+  used to take over, open or break somebody's door.
+- Breaking or moving a block that holds somebody's door or trapdoor is refused, also when it is a container.
+- An own trapdoor or fence gate no longer opens the protected door or gate it hangs on.
+- A copper chest or copper door of another age no longer joins somebody's protection; copper double doors of
+  mixed age are protected as one.
+- A powered shelf beside a protected shelf no longer swaps that shelf's items.
+- Redstone no longer makes protected dispensers, droppers and crafters throw items out or craft. Add `[Redstone]`
+  to the sign where your own contraption needs it.
+- A sticky piston with slime and honey can no longer pull the block under a protected door.
+
+Other fixes:
+
+- A `[Private]` sign with an empty owner line no longer locks everybody out.
+- `/lockblock set` no longer writes lines of any length; 32 characters are the most.
+- `lockblock:check` cancels the event when it cannot answer, instead of looking like a yes.
+- With `[expiry] days`, player files are read in the background instead of while the world waits.
+- A second `/lockblock reload` while one runs is refused.
+- A missing or wrong `[protect]` or `[signs]` entry keeps the shipped blocks and words instead of fewer.
+- A `config.toml` the server cannot read no longer leaves the plugin unloaded: the defaults apply.
+
+`config.toml` has a `config-version` now; old files work unchanged. The package holds the licences of the
+compiled-in libraries.
+
 ## 1.0.0
 
 First release: a port of BlockLocker to a native Soulshale plugin.

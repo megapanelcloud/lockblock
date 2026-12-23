@@ -5,12 +5,20 @@ servers. LockBlock is a native port of the Bukkit plugin
 [BlockLocker](https://github.com/rutgerkok/BlockLocker) by Rutger Kok and contributors, and keeps the signs
 of worlds that used it.
 
+![A chest with a [Private] sign; another player reads that it is protected](docs/images/denied.png)
+
+*Bob tries to open Alice's chest. Screenshot of a LockBlock test server, taken in the free
+[Minecraft web client](https://github.com/zardoy/minecraft-web-client), not in Mojang's game.*
+
+> [!TIP]
+> **Need a server for this plugin?** Host your Soulshale server at [MegaPanel](https://megapanel.cloud/): free Soulshale package, console, backups and plugins in one panel.
+
 - **Signs are the only record.** No database: who may use a block is written on the sign, with the players'
   UUIDs hidden in it, so name changes do no harm.
 - **Everything is protected as a whole**: both halves of a double chest or double door, the blocks around a
   door, the block a trapdoor or fence gate hangs on.
-- **Keeps out more than players**: explosions, pistons, hoppers, fire, endermen, zombies, villagers, copper
-  golems and redstone, each of which can be allowed.
+- **Keeps out more than players**: explosions, wind charges, pistons, hoppers, fire, endermen, zombies,
+  villagers, copper golems and redstone, each of which can be allowed.
 - **Doors open together** and can close themselves.
 - **17 languages**, chosen by each player's client.
 - **Permissions, groups, placeholders** and two events for other plugins.
@@ -31,6 +39,10 @@ permissions plugin such as soulshale-perms.
 `[Private]` and your name. Or place a sign yourself and write `[Private]` on the first line: you become the
 owner.
 
+![The chat says that the chest is claimed; the sign on it reads [Private] and Alice](docs/images/claim.png)
+
+*Alice has clicked her chest with a sign (web client, as above).*
+
 **Let others in:** lines 3 and 4 are for more names. For even more, click the block with another sign: it
 becomes a `[More Users]` sign. Change lines later by editing the sign or with `/lockblock set`.
 
@@ -40,11 +52,15 @@ becomes a `[More Users]` sign. Change lines later by editing the sign or with `/
 | `[Everyone]` | every player, and villagers |
 | `[Builders]` | members of the group or team *Builders* |
 | `+Builders+` | leaders of the group *Builders* |
-| `[Redstone]` | redstone and hoppers |
+| `[Redstone]` | redstone and hoppers: doors, and dispensers, droppers and crafters that redstone triggers |
 | `[Golem]` | copper golems |
 | `[Timer:3]` | nobody; the door closes itself after 3 seconds (1 to 9) |
 
 The words work in every language of the plugin (`[Privat]`, `[Jeder]`, ...).
+
+![A double door with a [Private] sign above it](docs/images/door.png)
+
+*One sign protects both halves of a double door (web client, as above).*
 
 **Remove a protection:** break the sign. Only the owner can.
 
@@ -139,12 +155,25 @@ handlers are switched off.
 
 - Hoppers and golems use an answer that is remembered for up to 10 seconds. Changes by players count at once; a sign
   set by a command such as `/setblock` or by another plugin can take that long to count for them.
-- Redstone is stopped where it reaches the door. A protected door that is open stays open when its power goes off.
+- Copper chests and copper doors of every age count as one type, as they connect and keep ageing.
+- Redstone is stopped where it reaches the door, dispenser, dropper or crafter. A protected door that is open stays open when its power goes off.
+- A sign that LockBlock places for a click fires no `BlockPlace` or `SignChange` event. Plugins that log or
+  guard placed blocks see the click, and can use the event `lockblock:protect`.
+- With `[expiry] days`, the server is asked in the background when an owner was last seen. The first use of
+  an expired protection after a restart can still be refused; the next one works.
 - LockBlock has no support for regions, towns or factions of its own. Plugins that cancel interactions or block
   changes come first, and others can use the [event](docs/DEVELOPMENT.md#events) `lockblock:protect`.
 - What differs from BlockLocker is listed in [docs/MIGRATION.md](docs/MIGRATION.md).
+
+## Known limitation
+
+**The ender dragon destroys protected blocks.** Soulshale 0.1.0-beta.37 tells no plugin about the blocks the
+dragon breaks, so LockBlock cannot keep it out. Do not leave things you care about where a dragon flies.
 
 ## Licence
 
 MIT, see [LICENSE](LICENSE). LockBlock is based on BlockLocker (MIT, © Rutger Kok and contributors) and contains the
 plugin SDK of Soulshale (Apache-2.0, © Hannes Thöne). [NOTICE](NOTICE) names everybody, including the translators.
+
+---
+Made by [MegaPanel](https://megapanel.cloud/) · Host your Soulshale server now at [megapanel.cloud](https://megapanel.cloud/)

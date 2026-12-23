@@ -26,9 +26,11 @@ out=$(mktemp -d)
 trap 'rm -rf "$out"' EXIT
 mkdir -p "$out/native/$target" "$out/docs" dist
 cp "target/package/release/$library" "$out/native/$target/"
-cp plugin.toml README.md CHANGELOG.md LICENSE NOTICE "$out/"
+cp plugin.toml README.md CHANGELOG.md LICENSE NOTICE THIRD_PARTY_LICENSES "$out/"
 cp -r lang LICENSES "$out/"
 cp docs/*.md "$out/docs/"
+cp -r docs/images "$out/docs/"
+cp "$(rustc --print sysroot)/share/doc/rust/COPYRIGHT-library.html" "$out/RUST_STANDARD_LIBRARY.html"
 
 file=lockblock-$version.soul
 rm -f "dist/$file"

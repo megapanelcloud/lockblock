@@ -42,18 +42,22 @@ Fire it from a callback that owns the block. When LockBlock cannot read the bloc
 
 | Module | Job |
 |---|---|
-| `states` | One 4 byte record for each block state: what it is, where it faces, what it hangs on |
-| `sign` | Reads and writes the lines and the hidden data of signs, also BlockLocker's |
-| `finder` | From a block to its protection: the blocks that belong together and their signs |
+| `logic/states` | One 4 byte record for each block state: what it is, where it faces, what it hangs on |
+| `logic/sign` | Reads and writes the lines and the hidden data of signs, also BlockLocker's |
+| `logic/finder` | From a block to its protections: the blocks that belong together and their signs |
+| `logic/cache` | Answers for hoppers and golems, remembered for 10 seconds, and for doors within one tick |
+| `logic/piston`, `logic/doors` | What a sticky piston pulls, door timers and sounds |
+| `logic/last_seen` | When owners were last on the server, for `[expiry]` |
 | `access` | Who may use a protection |
-| `cache` | Answers for hoppers and golems, remembered for 10 seconds, and for doors within one tick |
-| `claims`, `interact`, `building` | What players do |
-| `environment`, `piston` | What everything else does |
-| `doors` | Opens, closes and times doors |
+| `events/interact`, `events/place_sign`, `events/sign_change`, `events/building` | What players do |
+| `events/environment`, `events/piston`, `events/machines` | What everything else does |
+| `events/doors` | Opens, closes and times doors |
+| `events/check` | The event `lockblock:check` |
+| `commands/` | `/lockblock` |
+| `storage` | What is saved: the data on signs and each player's count of protections |
 | `config`, `settings`, `messages` | `config.toml`, and what is worked out from it once per reload |
 
-`finder`, `states`, `sign`, `access`, `cache` and `piston` do not need a server for their logic; their unit tests run with
-`cargo test`.
+Everything in `logic` runs without a server; its unit tests run with `cargo test`.
 
 Rules that keep it fast and safe:
 
@@ -69,9 +73,12 @@ Rust 1.99 or later:
 ```sh
 cargo build --release      # target/release/liblockblock.so
 cargo test
-cargo clippy --all-targets
+cargo clippy --all-targets -- -D warnings
 scripts/package.sh         # dist/lockblock-<version>.soul for this platform
 ```
+
+The package holds `THIRD_PARTY_LICENSES`; `scripts/third-party-licenses.py` writes it again after a change of
+dependencies or toolchain.
 
 A package can hold libraries for several platforms: build it on each and put the folders `native/<target>/` into one
 archive. Only Linux on x86-64 has been tested.
