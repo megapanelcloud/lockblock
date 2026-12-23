@@ -51,7 +51,8 @@ pub fn set_open(
     let support = (protection.class == Class::Attachable)
         .then(|| protection.blocks.first())
         .flatten()
-        .and_then(|&p| Some(p.step(view.info(p).support()?)));
+        .and_then(|&p| Some(p.step(view.info(p).support()?)))
+        .filter(|&support| moves_along(view, protection, support));
     for pos in main.chain(support) {
         let info = view.info(pos);
         if !info.openable() || info.open() == open || info.class() == Class::Container {
@@ -75,6 +76,18 @@ pub fn set_open(
         }
     }
     Ok(())
+}
+
+/// Whether the block an attachable hangs on moves with it: another trapdoor or gate that is
+/// free or has the same owner. A door, or somebody else's block, stays.
+fn moves_along(view: &View<'_>, protection: &Protection, support: Pos) -> bool {
+    view.info(support).class() == Class::Attachable
+        && view
+            .finder()
+            .find(support, Search::Main)
+            .is_none_or(|other| {
+                other.owner().map(|o| &o.profile) == protection.owner().map(|o| &o.profile)
+            })
 }
 
 fn play(view: &View<'_>, pos: Pos, block: &str, open: bool, sound: Sound) -> Result<()> {

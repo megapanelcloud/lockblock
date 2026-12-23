@@ -4,7 +4,7 @@ use soulshale_plugin::abi::data::{block_type_flag, push_reaction};
 use soulshale_plugin::event::PistonEvent;
 use soulshale_plugin::{Ctx, Event as _, Result, raw};
 
-use crate::logic::piston::{Reaction, pulled};
+use crate::logic::piston::{Glue, Reaction, pulled};
 use crate::logic::pos::{Dir, Pos};
 use crate::settings::Keys;
 use crate::state::State;
@@ -48,8 +48,11 @@ pub fn reaction(view: &View<'_>, keys: &Keys, pos: Pos) -> Reaction {
     if keys.is_air(state) {
         return Reaction::Air;
     }
-    if keys.draggers.contains(&state) {
-        return Reaction::Drags;
+    if state == keys.slime {
+        return Reaction::Sticks(Glue::Slime);
+    }
+    if state == keys.honey {
+        return Reaction::Sticks(Glue::Honey);
     }
     let Ok(info) = raw::data::block_state_info(state) else {
         return Reaction::Stops;

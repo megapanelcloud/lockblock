@@ -7,7 +7,7 @@ use soulshale_plugin::{Ctx, Invocation, Player, Result, Sender, Uuid};
 use super::{looked_at, reply};
 use crate::access::Visitor;
 use crate::logic::finder::{Blocks, Search};
-use crate::logic::sign::{Entry, Kind, MAX_NAME, Profile, strip_codes};
+use crate::logic::sign::{Entry, Kind, MAX_LINE, MAX_NAME, Profile, strip_codes};
 use crate::messages::Msg;
 use crate::permissions as node;
 use crate::settings::Settings;
@@ -48,9 +48,8 @@ impl State {
         };
         let written = strip_codes(inv.string("text").unwrap_or_default());
         let entry = Entry::written(tags, &written);
-        if matches!(entry.profile, Profile::Player { .. }) && entry.text.chars().count() > MAX_NAME
-        {
-            return Ok(Msg::PlayerNameTooLong);
+        if let Some(refusal) = too_long(&entry) {
+            return Ok(refusal);
         }
         let looked = looked_at(ctx, uuid)?.filter(|&at| view.sign(at).is_some());
         let Some(at) = looked.or_else(|| self.players.selected(uuid, world)) else {
@@ -82,5 +81,34 @@ impl State {
         self.update_signs(&view, &mut protection);
         self.cache.clear();
         Ok(Msg::UpdatedSign)
+    }
+}
+
+/// Why a line is too long for a sign, if it is.
+fn too_long(entry: &Entry) -> Option<Msg> {
+    let length = entry.text.chars().count();
+    match entry.profile {
+        Profile::Player { .. } => (length > MAX_NAME).then_some(Msg::PlayerNameTooLong),
+        _ => (length > MAX_LINE).then_some(Msg::LineTooLong),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn no_kind_of_line_grows_without_bound() {
+        let line = |profile, length| Entry {
+            profile,
+            text: "a".repeat(length),
+        };
+        let group = Profile::Group(String::new());
+        assert_eq!(too_long(&line(group.clone(), MAX_LINE)), None);
+        assert_eq!(too_long(&line(group, MAX_LINE + 1)), Some(Msg::LineTooLong));
+        assert_eq!(
+            too_long(&line(Profile::player("", None), MAX_NAME + 1)),
+            Some(Msg::PlayerNameTooLong)
+        );
     }
 }

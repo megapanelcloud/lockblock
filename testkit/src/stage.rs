@@ -446,6 +446,12 @@ impl Stage {
         })
     }
 
+    /// Fires `lockblock:check` with any data: whether it is refused.
+    pub fn ask(&self, data: &'static [u8]) -> Step<bool> {
+        let kind = *self.shared.check_kind.get().ok_or("no event kind")?;
+        self.on(move |ctx, _| ctx.fire(kind, data))
+    }
+
     /// Reports whether `holds`, under `scenario/what`.
     pub fn check(&self, what: &str, holds: bool, expected: &str, got: &str) {
         let name = format!("{}/{what}", self.name);

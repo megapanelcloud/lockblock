@@ -43,20 +43,23 @@ impl Machines {
     };
 }
 
+/// The tick of a door, the world and the count of changes: an answer holds for exactly these.
+type Circumstances = (u32, u32, u32);
+
 #[derive(Clone, Copy)]
 struct Slot {
     pos: Pos,
     /// 0 for an empty slot.
     until: u32,
     /// The world, the epoch and the moment in one number.
-    circumstances: u64,
+    circumstances: Circumstances,
     answer: Machines,
 }
 
 const EMPTY: Slot = Slot {
     pos: Pos::new(0, 0, 0),
     until: 0,
-    circumstances: 0,
+    circumstances: (0, 0, 0),
     answer: Machines::FREE,
 };
 
@@ -103,7 +106,7 @@ impl Cache {
         &self,
         world: WorldHandle,
         pos: Pos,
-        moment: u64,
+        moment: u32,
         ask: impl FnOnce() -> Machines,
     ) -> Machines {
         self.get_at(self.now(), world, pos, moment, ask)
@@ -114,14 +117,14 @@ impl Cache {
         now: u32,
         world: WorldHandle,
         pos: Pos,
-        moment: u64,
+        moment: u32,
         ask: impl FnOnce() -> Machines,
     ) -> Machines {
         let table = &self.tables[world.index as usize % TABLES];
         // Worlds that share a table differ in the index: it is part of the generation here.
         let generation = world.generation.rotate_left(16) ^ world.index;
         let epoch = self.epoch.load(Ordering::Relaxed);
-        let circumstances = moment ^ (u64::from(generation) << 32 | u64::from(epoch));
+        let circumstances = (moment, generation, epoch);
         let slot = slot_of(pos);
         {
             let slots = table.lock().unwrap_or_else(PoisonError::into_inner);

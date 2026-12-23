@@ -1,15 +1,16 @@
 //! Who may use a protection.
 
 use std::collections::HashSet;
-use std::sync::{Mutex, PoisonError};
+use std::sync::{Arc, Mutex, PoisonError};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use soulshale_plugin::abi::commands::permission_default;
 use soulshale_plugin::scoreboard::Team;
 use soulshale_plugin::services::Groups;
-use soulshale_plugin::{OfflinePlayer, Player, Uuid, WorldHandle, raw};
+use soulshale_plugin::{OfflinePlayer, Player, Uuid, WorldHandle, raw, scheduler};
 
 use crate::logic::finder::Protection;
+use crate::logic::last_seen::LastSeen;
 use crate::logic::sign::{Profile, same_word};
 use crate::permissions as node;
 use crate::world;
@@ -79,6 +80,7 @@ impl Visitor {
 pub struct Rules {
     /// Group nodes the server knows a default of.
     nodes: Mutex<HashSet<String>>,
+    logins: Arc<Mutex<LastSeen>>,
 }
 
 impl Rules {
@@ -95,7 +97,7 @@ impl Rules {
             Access::Owner
         } else if protection.profiles().any(|p| self.names(p, who)) {
             Access::Allowed
-        } else if is_expired(protection, expiry_days) {
+        } else if self.is_expired(protection, expiry_days) {
             Access::Expired
         } else if who.can(node::BYPASS) {
             Access::Bypassed
@@ -105,6 +107,55 @@ impl Rules {
     }
 
     /// Whether a line of a sign names the player.
+    /// Whether the owner stayed away so long that the protection keeps nobody out. Until the
+    /// owner's last login is read, it does not.
+    pub fn is_expired(&self, protection: &Protection, days: u32) -> bool {
+        if days == 0 {
+            return false;
+        }
+        let Some(Profile::Player {
+            uuid: Some(uuid), ..
+        }) = protection.owner().map(|o| &o.profile)
+        else {
+            return false;
+        };
+        let Some(now) = now() else {
+            return false;
+        };
+        self.last_seen(*uuid, now)
+            .is_some_and(|seen| away_too_long(seen, now, days))
+    }
+
+    fn last_seen(&self, owner: u128, now: i64) -> Option<i64> {
+        let lock = |logins: &Mutex<LastSeen>| {
+            logins
+                .lock()
+                .unwrap_or_else(PoisonError::into_inner)
+                .look_up(owner, now)
+        };
+        let (seen, read) = lock(&self.logins);
+        if read {
+            let logins = Arc::clone(&self.logins);
+            let task = scheduler::run_async(move || {
+                let seen = OfflinePlayer::of(Uuid::from_u128(owner))
+                    .play_times()
+                    .inspect_err(|e| soulshale_plugin::warn!("cannot read a last login: {e}"))
+                    .ok()
+                    .flatten()
+                    .map(|times| times.last_seen)
+                    .filter(|&at| at > 0);
+                logins
+                    .lock()
+                    .unwrap_or_else(PoisonError::into_inner)
+                    .read(owner, seen, now);
+            });
+            if let Err(e) = task {
+                soulshale_plugin::warn!("cannot read a last login: {e}");
+            }
+        }
+        seen
+    }
+
     fn names(&self, profile: &Profile, who: &Visitor) -> bool {
         match profile {
             Profile::Player { name, uuid } => is_player(name, *uuid, who.uuid, &who.name),
@@ -185,31 +236,10 @@ fn in_group(who: &Visitor, group: &str) -> bool {
         .any(|g| same_word(g, group))
 }
 
-/// Whether the owner was away for longer than `days` (0: never).
-pub fn is_expired(protection: &Protection, days: u32) -> bool {
-    if days == 0 {
-        return false;
-    }
-    let Some(Profile::Player {
-        uuid: Some(uuid), ..
-    }) = protection.owner().map(|o| &o.profile)
-    else {
-        return false;
-    };
-    let last_seen = OfflinePlayer::of(Uuid::from_u128(*uuid))
-        .play_times()
-        .ok()
-        .flatten()
-        .map(|times| times.last_seen)
-        .filter(|&at| at > 0);
-    let now = SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .ok()
-        .and_then(|d| i64::try_from(d.as_millis()).ok());
-    match (last_seen, now) {
-        (Some(seen), Some(now)) => away_too_long(seen, now, days),
-        _ => false,
-    }
+/// The time in milliseconds, as the server counts logins.
+fn now() -> Option<i64> {
+    let since = SystemTime::now().duration_since(UNIX_EPOCH).ok()?;
+    i64::try_from(since.as_millis()).ok()
 }
 
 const fn away_too_long(seen: i64, now: i64, days: u32) -> bool {

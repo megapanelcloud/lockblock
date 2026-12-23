@@ -4,6 +4,7 @@
 pub mod cache;
 pub mod doors;
 pub mod finder;
+pub mod last_seen;
 pub mod piston;
 pub mod pos;
 pub mod sign;

@@ -14,6 +14,7 @@
   "lockblock.line_number_out_of_bounds": "Bitte gib eine Zeilennummer von 2 bis 4 ein.",
   "lockblock.no_sign_selected": "Du musst zuerst ein Schild auf einem deiner geschützten Blöcke auswählen, indem du mit der rechten Maustaste darauf klickst.",
   "lockblock.player_name_too_long": "Der Name besteht aus mehr als 16 Zeichen (länger als Mojang erlaubt), weshalb er nicht auf das Schild passt.",
+  "lockblock.line_too_long": "Dieser Text ist zu lang für eine Schildzeile.",
   "lockblock.updated_sign": "Das Schild wurde aktualisiert!",
   "lockblock.plugin_reloaded": "Konfiguration neu geladen!",
   "lockblock.cannot_be_used_by_console": "Dieser Befehl kann nicht über die Konsole verwendet werden!",

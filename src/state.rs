@@ -3,7 +3,8 @@
 //! The server calls the plugin from every world at once. No lock here is held while the
 //! server is asked for something.
 
-use std::sync::{Arc, Mutex, OnceLock, PoisonError, RwLock};
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, OnceLock, PoisonError, RwLock};
 
 use soulshale_plugin::services::{self, Action};
 use soulshale_plugin::{Ctx, Error, Player, Result, Subscription, Uuid, World, WorldHandle, raw};
@@ -38,7 +39,7 @@ pub struct State {
     /// The handlers that only keep attacks out, with those attacks.
     guards: OnceLock<Vec<(Subscription, &'static [Attack])>>,
     /// Lets one reload run at a time.
-    reloading: Mutex<()>,
+    reloading: AtomicBool,
 }
 
 impl State {
@@ -52,7 +53,7 @@ impl State {
             timers: Timers::default(),
             protect_event,
             guards: OnceLock::new(),
-            reloading: Mutex::default(),
+            reloading: AtomicBool::default(),
         }
     }
 
@@ -104,12 +105,12 @@ impl State {
 
     /// Reads `config.toml` again. The settings stay as they are when it is broken.
     pub fn reload(&self) -> Result<()> {
-        let _one = self
-            .reloading
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner);
-        raw::data::config_load(DEFAULTS)?;
-        self.apply()
+        if self.reloading.swap(true, Ordering::Acquire) {
+            return Err(Error::msg("a reload is already running"));
+        }
+        let result = raw::data::config_load(DEFAULTS).and_then(|()| self.apply());
+        self.reloading.store(false, Ordering::Release);
+        result
     }
 
     /// What machines may do with a block.
@@ -127,7 +128,9 @@ impl State {
             pos
         };
         let tick = raw::worlds::game_time(view.ctx, view.world).unwrap_or(0);
-        let moment = tick.cast_unsigned().wrapping_add(1);
+        // The low bits are enough: an answer lives for one tick.
+        #[allow(clippy::cast_possible_truncation, reason = "see above")]
+        let moment = (tick as u32).wrapping_add(1);
         self.cache
             .get(view.world, pos, moment, || answer(&view.finder(), pos))
     }

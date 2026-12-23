@@ -22,8 +22,10 @@ pub struct Keys {
     pub water: (u32, u32),
     /// Sticky pistons: their first state and the number of states.
     pub sticky_piston: (u32, u32),
-    /// Slime and honey blocks.
-    pub draggers: [u32; 2],
+    /// Slime blocks.
+    pub slime: u32,
+    /// Honey blocks.
+    pub honey: u32,
     /// Chests: their first state and the number of states.
     pub chest: (u32, u32),
     /// `minecraft:block_open`.
@@ -130,10 +132,8 @@ impl Keys {
             void_air: state("minecraft:void_air")?,
             water: (water.first_state, water.state_count),
             sticky_piston: (piston.first_state, piston.state_count),
-            draggers: [
-                state("minecraft:slime_block")?,
-                state("minecraft:honey_block")?,
-            ],
+            slime: state("minecraft:slime_block")?,
+            honey: state("minecraft:honey_block")?,
             chest: (chest.first_state, chest.state_count),
             block_open: Key::of("minecraft:block_open")?,
             container_open: Key::of("minecraft:container_open")?,

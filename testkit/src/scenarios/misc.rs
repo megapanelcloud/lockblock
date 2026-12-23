@@ -56,6 +56,15 @@ pub fn set(s: &Stage) -> Step {
         s.lines(FRONT, true)?[2].clone(),
         third.to_owned(),
     );
+    s.owner.grant(s, "lockblock.edit", true)?;
+    s.owner
+        .command(&format!("lockblock set 3 [{}]", "a".repeat(200)))?;
+    s.wait(2)?;
+    s.eq(
+        "no endless lines",
+        s.lines(FRONT, true)?[2].clone(),
+        third.to_owned(),
+    );
     Ok(())
 }
 
@@ -212,6 +221,8 @@ pub fn check_event(s: &Stage) -> Step {
     s.no("the owner is not", s.check_event(Some(s.owner.id), CHEST)?);
     s.yes("the block is protected", s.check_event(None, CHEST)?);
     s.no("a free block is not", s.check_event(None, (3, 0, 0))?);
+    s.yes("nonsense is refused", s.ask(b"nonsense")?);
+    s.yes("an unknown world too", s.ask(b"- 0 0 0 no:such_world")?);
     s.no(
         "and open to all",
         s.check_event(Some(s.other.id), (3, 0, 0))?,

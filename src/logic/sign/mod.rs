@@ -31,6 +31,8 @@ const BACK: &str = "back_text";
 
 /// The longest name a line may hold when it is set with the command (Mojang's limit).
 pub const MAX_NAME: usize = 16;
+/// The longest text any other line may hold when it is set with the command.
+pub const MAX_LINE: usize = 32;
 
 /// The words signs are recognised by. The first of each list is the one the plugin writes.
 #[derive(Clone, Debug)]
@@ -194,11 +196,12 @@ impl Sign {
         })
     }
 
-    /// The first name of a main sign.
+    /// The first name of a main sign; a sign with an empty first line belongs to nobody.
     pub fn owner(&self) -> Option<&Entry> {
         (self.kind == Kind::Private)
             .then(|| self.entries.first())
             .flatten()
+            .filter(|entry| !entry.profile.is_empty())
     }
 
     /// The changes that make a block entity a plain sign: the data of other plugins stays.

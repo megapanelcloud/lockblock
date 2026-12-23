@@ -70,6 +70,8 @@ messages! {
     NoSignSelected = "no_sign_selected", ERROR, "You must select a sign on one of your protected blocks first by right-clicking it.";
     /// Longer than a name can be.
     PlayerNameTooLong = "player_name_too_long", ERROR, "The player name is over 16 characters, which doesn't fit on the sign. It is also longer than Mojang allows player names to be.";
+    /// A line that does not fit a sign.
+    LineTooLong = "line_too_long", ERROR, "This text is too long for a line of a sign.";
     /// The command changed a sign.
     UpdatedSign = "updated_sign", INFO, "Updated the sign!";
     /// The config was read again.

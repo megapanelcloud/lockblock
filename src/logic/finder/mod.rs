@@ -6,7 +6,7 @@
 mod parts;
 
 use crate::logic::pos::{Dir, Pos};
-use crate::logic::sign::{Entry, Kind, Profile, Sign};
+use crate::logic::sign::{Entry, Profile, Sign};
 use crate::logic::states::{Class, Info};
 
 /// How far connected containers are followed in each direction.
@@ -88,7 +88,7 @@ impl Protection {
 
     /// The main sign.
     pub fn main_sign(&self) -> Option<&Sign> {
-        self.signs.iter().find(|s| s.kind == Kind::Private)
+        self.signs.iter().find(|s| s.owner().is_some())
     }
 }
 
@@ -549,6 +549,16 @@ mod tests {
         };
         let clicked = w.info(Pos::new(0, 0, 0));
         assert!(owners(finder.shelf_row(Pos::new(0, 0, 0), clicked)).is_empty());
+    }
+
+    #[test]
+    fn a_sign_without_an_owner_keeps_nobody_out() {
+        let mut w = World::default();
+        w.chest((0, 0, 0), "single");
+        w.wall_sign((0, 0, -1), "north", ["[Private]", "", "", ""]);
+        let p = w.find((0, 0, 0)).unwrap();
+        assert!(p.owner().is_none() && p.main_sign().is_none());
+        assert!(p.lets_everyone() && p.lets_redstone());
     }
 
     #[test]

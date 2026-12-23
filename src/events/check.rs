@@ -13,12 +13,14 @@ impl State {
     /// Another plugin asks whether somebody (`-`: anybody at all) may use a block; cancelled
     /// means no.
     pub fn on_check(&self, ctx: &Ctx<'_>, e: &mut <Custom as EventKind>::Event<'_>) -> Result<()> {
+        // Refused first: whoever asks must not read a failure as a yes.
         let Some(query) = std::str::from_utf8(e.data()).ok().and_then(Query::parse) else {
+            e.cancel();
             return Err(soulshale_plugin::Error::msg(
                 "lockblock:check needs \"<player's UUID or -> <x> <y> <z> <world>\"",
             ));
         };
-        let World(world) = World::find(query.world)?;
+        let World(world) = World::find(query.world).inspect_err(|_| e.cancel())?;
         crate::view!(self, ctx, world => settings, view);
         if view.state(query.pos).is_none() {
             // Not the owner of the block, or no chunk: no answer is a refusal.

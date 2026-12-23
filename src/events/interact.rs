@@ -139,7 +139,12 @@ impl State {
             }
             return Ok(());
         }
-        if click.access == Access::Owner && self.place_sign(view, e, Kind::MoreUsers)? {
+        // A protection nobody owns is claimed like a free block.
+        let kind = match protection.owner() {
+            Some(_) => Kind::MoreUsers,
+            None => Kind::Private,
+        };
+        if click.access == Access::Owner && self.place_sign(view, e, kind)? {
             e.cancel();
             return Ok(());
         }

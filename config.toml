@@ -54,7 +54,8 @@ close-after-seconds = 0
 
 [expiry]
 # The days an owner may stay away before the protection no longer keeps anybody out; 0 turns
-# this off. Only owners the server knows by UUID and last login can expire.
+# this off. Only owners the server knows by UUID and last login can expire. The server is asked
+# in the background: the first use after a restart can still be refused.
 days = 0
 
 [attacks]
@@ -69,7 +70,8 @@ days = 0
 #   villager         villagers (and other mobs) that open doors
 #   golem            copper golems that open chests
 #   hopper           hoppers and hopper minecarts
-#   redstone         redstone that opens doors, trapdoors and fence gates
+#   redstone         redstone that opens doors, trapdoors and fence gates, and triggers
+#                    dispensers, droppers and crafters
 #   unknown          any other explosion or mob
 allow = []
 

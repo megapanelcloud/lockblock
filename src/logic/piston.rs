@@ -9,6 +9,15 @@ use crate::logic::pos::{Dir, Pos};
 /// The most blocks a piston moves.
 const MAX_MOVED: usize = 12;
 
+/// The blocks that stick to their neighbours, but not to each other.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Glue {
+    /// Slime blocks.
+    Slime,
+    /// Honey blocks.
+    Honey,
+}
+
 /// What a piston does with a block.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Reaction {
@@ -16,8 +25,8 @@ pub enum Reaction {
     Air,
     /// Moves it.
     Moves,
-    /// Moves it with everything around it (slime and honey).
-    Drags,
+    /// Moves it with everything that sticks to it.
+    Sticks(Glue),
     /// Breaks it.
     Breaks,
     /// Pushes it, but never pulls it.
@@ -27,12 +36,13 @@ pub enum Reaction {
 }
 
 /// The blocks a sticky piston at `piston` that faces `facing` moves or breaks when it
-/// retracts; nothing when it cannot move them.
+/// retracts. When something keeps it from moving them all, the blocks found until then: a
+/// protected one among them must not depend on these rules matching the game's to the last.
 pub fn pulled(piston: Pos, facing: Dir, reaction: impl Fn(Pos) -> Reaction) -> Vec<Pos> {
     let head = piston.step(facing);
     let towards = facing.opposite();
     let first = head.step(facing);
-    if !matches!(reaction(first), Reaction::Moves | Reaction::Drags) {
+    if !matches!(reaction(first), Reaction::Moves | Reaction::Sticks(_)) {
         return Vec::new();
     }
     let mut moved = vec![first];
@@ -41,16 +51,17 @@ pub fn pulled(piston: Pos, facing: Dir, reaction: impl Fn(Pos) -> Reaction) -> V
     while let Some(&at) = moved.get(next) {
         next += 1;
         if moved.len() > MAX_MOVED {
-            return Vec::new();
+            break;
         }
-        if reaction(at) == Reaction::Drags {
+        if let Reaction::Sticks(glue) = reaction(at) {
             for dir in Dir::ALL {
                 let beside = at.step(dir);
-                if matches!(reaction(beside), Reaction::Moves | Reaction::Drags)
-                    && beside != head
-                    && beside != piston
-                    && !moved.contains(&beside)
-                {
+                let sticks = match reaction(beside) {
+                    Reaction::Moves => true,
+                    Reaction::Sticks(other) => other == glue,
+                    _ => false,
+                };
+                if sticks && beside != head && beside != piston && !moved.contains(&beside) {
                     moved.push(beside);
                 }
             }
@@ -62,9 +73,9 @@ pub fn pulled(piston: Pos, facing: Dir, reaction: impl Fn(Pos) -> Reaction) -> V
         }
         match reaction(ahead) {
             Reaction::Air => {}
-            Reaction::Moves | Reaction::Drags | Reaction::PushOnly => moved.push(ahead),
+            Reaction::Moves | Reaction::Sticks(_) | Reaction::PushOnly => moved.push(ahead),
             Reaction::Breaks => broken.push(ahead),
-            Reaction::Stops => return Vec::new(),
+            Reaction::Stops => break,
         }
     }
     moved.append(&mut broken);
@@ -97,14 +108,15 @@ mod tests {
 
     #[test]
     fn one_block_is_pulled() {
-        use Reaction::{Breaks, Drags, Moves, Stops};
+        use Reaction::{Breaks, Moves, Stops};
+        const SLIME: Reaction = Reaction::Sticks(Glue::Slime);
         assert_eq!(row(&[((2, 0, 0), Moves), ((3, 0, 0), Moves)]), [(2, 0, 0)]);
         assert!(row(&[((2, 0, 0), Stops)]).is_empty());
         assert!(row(&[((2, 0, 0), Breaks)]).is_empty());
         assert!(row(&[]).is_empty());
         assert_eq!(
             row(&[
-                ((2, 0, 0), Drags),
+                ((2, 0, 0), SLIME),
                 ((3, 0, 0), Moves),
                 ((2, 1, 0), Moves),
                 ((1, 1, 0), Breaks),
@@ -115,11 +127,22 @@ mod tests {
     }
 
     #[test]
-    fn what_cannot_give_way_stops_everything() {
-        use Reaction::{Drags, Moves, Stops};
-        let blocks = [((2, 0, 0), Drags), ((2, 1, 0), Moves), ((1, 1, 0), Stops)];
-        assert!(row(&blocks).is_empty());
-        let long: Vec<_> = (2..16).map(|x| ((x, 0, 0), Drags)).collect();
-        assert!(row(&long).is_empty(), "more than twelve");
+    fn a_stuck_structure_still_names_its_blocks() {
+        use Reaction::{Moves, Stops};
+        const SLIME: Reaction = Reaction::Sticks(Glue::Slime);
+        let blocks = [((2, 0, 0), SLIME), ((2, 1, 0), Moves), ((1, 1, 0), Stops)];
+        assert_eq!(row(&blocks), [(2, 0, 0), (2, 1, 0)]);
+        let long: Vec<_> = (2..16).map(|x| ((x, 0, 0), SLIME)).collect();
+        assert_eq!(row(&long).len(), MAX_MOVED + 1, "more than twelve");
+    }
+
+    #[test]
+    fn honey_does_not_stick_to_slime() {
+        let blocks = [
+            ((2, 0, 0), Reaction::Sticks(Glue::Slime)),
+            ((2, 1, 0), Reaction::Sticks(Glue::Honey)),
+            ((2, -1, 0), Reaction::Moves),
+        ];
+        assert_eq!(row(&blocks), [(2, 0, 0), (2, -1, 0)]);
     }
 }

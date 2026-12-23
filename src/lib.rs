@@ -127,6 +127,20 @@ fn register_guards(
             &[Attack::Hopper],
         ),
         (
+            load.on::<event::BlockDispense>()
+                .ignore_cancelled()
+                .nested()
+                .handle(|p, ctx, e| p.0.on_dispense(ctx, e))?,
+            &[Attack::Redstone],
+        ),
+        (
+            load.on::<event::CrafterCraft>()
+                .ignore_cancelled()
+                .nested()
+                .handle(|p, ctx, e| p.0.on_craft(ctx, e))?,
+            &[Attack::Redstone],
+        ),
+        (
             load.on::<event::BlockPhysics>()
                 .ignore_cancelled()
                 .nested()

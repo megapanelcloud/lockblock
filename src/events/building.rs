@@ -5,7 +5,7 @@ use std::sync::Arc;
 use soulshale_plugin::event::PlayerBlockEvent;
 use soulshale_plugin::{Ctx, Event as _, Owner, Result, Uuid, WorldHandle, scheduler};
 
-use crate::access::{Visitor, is_expired};
+use crate::access::Visitor;
 use crate::events::sign_change::destroy_sign;
 use crate::logic::finder::{Blocks, Protection, Search};
 use crate::logic::pos::{Dir, Pos};
@@ -56,7 +56,7 @@ impl State {
         };
         if who.can(node::ADMIN) {
             Msg::Bypassed.send(values, who.uuid, &[first.owner_name()]);
-        } else if let Some(kept) = others.find(|p| !is_expired(p, values.expiry_days)) {
+        } else if let Some(kept) = others.find(|p| !self.rules.is_expired(p, values.expiry_days)) {
             e.cancel();
             Msg::NoAccess.send(values, who.uuid, &[kept.owner_name()]);
             return false;
