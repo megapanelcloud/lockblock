@@ -1,0 +1,6 @@
+#:schema https://soulshale.org/schemas/soulshale-plugin-1.json
+format = 1
+name = "LockBlock"
+description = "Protects chests, doors and other blocks with [Private] signs. A native port of BlockLocker by Rutger Kok and contributors."
+image = "docs/images/icon.png"
+category = "protection"

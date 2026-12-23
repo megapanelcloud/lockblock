@@ -11,7 +11,7 @@ of worlds that used it.
 [Minecraft web client](https://github.com/zardoy/minecraft-web-client), not in Mojang's game.*
 
 > [!TIP]
-> **Need a server for this plugin?** Host your Soulshale server at [MegaPanel](https://megapanel.cloud/): free Soulshale package, console, backups and plugins in one panel.
+> **Need a Minecraft server?** Host your Soulshale server at [MegaPanel](https://megapanel.cloud/), with console and backups in one panel.
 
 - **Signs are the only record.** No database: who may use a block is written on the sign, with the players'
   UUIDs hidden in it, so name changes do no harm.
@@ -177,3 +177,5 @@ plugin SDK of Soulshale (Apache-2.0, © Hannes Thöne). [NOTICE](NOTICE) names e
 
 ---
 Made by [MegaPanel](https://megapanel.cloud/) · Host your Soulshale server now at [megapanel.cloud](https://megapanel.cloud/)
+
+Not an official Minecraft product. Not approved by or associated with Mojang or Microsoft.

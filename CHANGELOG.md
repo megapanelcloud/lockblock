@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.2
+
+### Changed
+
+- The README says that this is not an official Minecraft product and describes the hosting offer more
+  precisely. The plugin behaves as in 1.0.1.
+
 ## 1.0.1
 
 Fixes ways around protections:
