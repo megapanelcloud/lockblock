@@ -1,0 +1,20 @@
+{
+  "lockblock.no_access": "このブロックは %s によって保護されているためアクセスできません。",
+  "lockblock.is_claimed_by": "このブロックはすでに %s によって保護されています。",
+  "lockblock.bypassed": "あなたは%sの保護をバイパスしました。",
+  "lockblock.expired": "このブロックの保護は、所有者が非アクティブであるために期限切れになりました。",
+  "lockblock.claimed_container": "このブロックを保護しました。誰もこれにアクセスすることはできません。",
+  "lockblock.claimed_manually": "保護を作成しました。看板に載っているプレイヤーのみがアクセスできます。",
+  "lockblock.chest_hint": "このチェストに看板を設置することで保護することができます！",
+  "lockblock.cannot_change_sign": "他人の保護されたブロックの看板は編集できません。",
+  "lockblock.add_more_users_sign_instead": "保護には[プライベート]サインが1つだけ存在できます。代わりに[追加ユーザー]サインを追加してください。",
+  "lockblock.no_permission_for_claim": "このブロックを保護する権限がありません。",
+  "lockblock.not_nearby": "近くに保護できるブロックがありません。看板を持ってしゃがみながらそのブロックに向けて右クリックしてください。",
+  "lockblock.cannot_edit_owner": "保護の所有者を変更できません。代わりに看板を破壊してください。",
+  "lockblock.line_number_out_of_bounds": "2から4までの行番号を入力してください。",
+  "lockblock.no_sign_selected": "最初に、保護されたブロックの1つを右クリックしてからそのサインを選択する必要があります。",
+  "lockblock.player_name_too_long": "プレイヤー名が16文字を超えているため看板に収まりません。また、Mojangが許可するプレイヤー名の長さよりも長くなります。",
+  "lockblock.updated_sign": "看板を更新しました！",
+  "lockblock.plugin_reloaded": "構成ファイルを再読み込みしました",
+  "lockblock.cannot_be_used_by_console": "申し訳ありません。このコマンドはコンソールから実行することはできません。"
+}

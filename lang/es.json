@@ -1,0 +1,20 @@
+{
+  "lockblock.no_access": "No puedes usar este bloque, está protegido por %s.",
+  "lockblock.is_claimed_by": "Este bloque ha sido reclamado por %s.",
+  "lockblock.bypassed": "Acaba de pasar por alto una protección de %s.",
+  "lockblock.expired": "La protección de este bloque ha expirado debido a la inactividad del propietario.",
+  "lockblock.claimed_container": "Reclamó este contenedor. Nadie más puede acceder.",
+  "lockblock.claimed_manually": "Creó una proteccion. Solo las personas que figuran en el letrero pueden acceder.",
+  "lockblock.chest_hint": "Coloque un letrero en este cofre para protegerlo.",
+  "lockblock.cannot_change_sign": "No puede cambiar un letrero en un contenedor reclamado.",
+  "lockblock.add_more_users_sign_instead": "Solo puede haber un cartel [Privado] en una protección. Agregue un cartel [Más usuarios] en su lugar.",
+  "lockblock.no_permission_for_claim": "No tiene permiso para reclamar un contenedor, lo siento.",
+  "lockblock.not_nearby": "No hay bloque protector cerca. Haz clic derecho en un contenedor con un letrero en tu mano para protegerlo.",
+  "lockblock.cannot_edit_owner": "No puede cambiar el propietario de la protección. Destruye el cartel en su lugar.",
+  "lockblock.line_number_out_of_bounds": "Ingrese un número de línea entre 2 y 4, el 1 esta en uso.",
+  "lockblock.no_sign_selected": "Debe seleccionar un cartel en uno de sus bloques protegidos primero, haciendo clic derecho.",
+  "lockblock.player_name_too_long": "El nombre del jugador tiene más de 16 caracteres, lo que no cabe en el letrero. También es más largo de lo que Mojang permite que los nombres de los jugadores sean.",
+  "lockblock.updated_sign": "Letrero actualizado!",
+  "lockblock.plugin_reloaded": "¡Recargo los archivos de configuración!",
+  "lockblock.cannot_be_used_by_console": "Este comando no puede ser utilizado por la consola. ¡Lo siento!"
+}

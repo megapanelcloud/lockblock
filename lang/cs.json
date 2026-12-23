@@ -1,0 +1,20 @@
+{
+  "lockblock.no_access": "Tento blok nemůžeš použít, protože je zabezpečen hráčem %s.",
+  "lockblock.is_claimed_by": "Tento blok je zabezpečen hráčem %s.",
+  "lockblock.bypassed": "Právě jsi obešel zabezpečení hráče %s.",
+  "lockblock.expired": "Zabezpečení tohoto bloku vypršela kvůli nečinnosti vlastníka.",
+  "lockblock.claimed_container": "Blok zabezpečen. Nikdo jiný k ní teď nemá přístup.",
+  "lockblock.claimed_manually": "Block zabezpečen. Přístup k němu mají pouze hráči uvedeni na cedulce.",
+  "lockblock.chest_hint": "Umísti na tuhle bednu cedulku k zabezpečení před ostatními hráči.",
+  "lockblock.cannot_change_sign": "Nemůžeš změnit cedulku poblíž zabezpečeného bloku.",
+  "lockblock.add_more_users_sign_instead": "Na zabezpečeném bloku může být pouze jedna [Private] cedulka. Místo toho přidej [More Users] cedulku.",
+  "lockblock.no_permission_for_claim": "Nemáš oprávnění k zabezpečení bloku, promiň.",
+  "lockblock.not_nearby": "Ve tvé blízkosti se nenachází žádný zabezpečitelný blok. Použij (shift a) pravé tlačítko na myši s cedulkou v ruce k jejímu položení a zabezpečení bloku.",
+  "lockblock.cannot_edit_owner": "Nemůžeš změnit majitele zabezpečení Místo toho znič ceduli.",
+  "lockblock.line_number_out_of_bounds": "Zadej prosím číslo řádku od 2 po 4.",
+  "lockblock.no_sign_selected": "Nejdříve musíš vybrat cedulku jednoho z tvých zabezpečených bloků pravým klikem na myši.",
+  "lockblock.player_name_too_long": "Jméno hráče obsahuje více než 16 znaků, což se nevejde na cedulku. Je také delší, než limit u přezdívek hráčů Mojang.",
+  "lockblock.updated_sign": "Cedulka aktualizována!",
+  "lockblock.plugin_reloaded": "Znovu-načteny konfigurační soubory!",
+  "lockblock.cannot_be_used_by_console": "Tento příkaz nelze býti použit konzolí. Promiň!"
+}

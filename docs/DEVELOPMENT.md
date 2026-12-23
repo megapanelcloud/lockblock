@@ -1,0 +1,93 @@
+# For developers
+
+## Events
+
+LockBlock uses two events of the server's plugin event bus. Their data is plain UTF-8 text, so plugins in every
+language can use them without a library.
+
+### `lockblock:protect`
+
+Fired by LockBlock before a player creates a protection. Cancel it to refuse; the player reads "You cannot create a
+protection here."
+
+Data: `<player's UUID> <x> <y> <z> <world>`, the block that would be protected.
+
+```rust
+load.on_custom("lockblock:protect")?
+    .handle(|plugin, ctx, e| {
+        let data = std::str::from_utf8(e.data()).unwrap_or_default();
+        if !plugin.may_build(data) {
+            e.cancel();
+        }
+        Ok(())
+    })?;
+```
+
+### `lockblock:check`
+
+Fire it to ask whether a player may use a block. LockBlock cancels it when not.
+
+Data: `<player's UUID or -> <x> <y> <z> <world>`. With `-` in place of the UUID it asks whether the block is
+protected at all.
+
+```rust
+let kind = load.event_kind("lockblock:check")?;
+// Later, where the block's world is the current one:
+let refused = ctx.fire(kind, format!("{uuid} {x} {y} {z} minecraft:overworld").as_bytes())?;
+```
+
+Fire it from a callback that owns the block. When LockBlock cannot read the block, the answer is no.
+
+## How it works
+
+| Module | Job |
+|---|---|
+| `states` | One 4 byte record for each block state: what it is, where it faces, what it hangs on |
+| `sign` | Reads and writes the lines and the hidden data of signs, also BlockLocker's |
+| `finder` | From a block to its protection: the blocks that belong together and their signs |
+| `access` | Who may use a protection |
+| `cache` | Answers for hoppers and golems, remembered for 10 seconds, and for doors within one tick |
+| `claims`, `interact`, `building` | What players do |
+| `environment`, `piston` | What everything else does |
+| `doors` | Opens, closes and times doors |
+| `config`, `settings`, `messages` | `config.toml`, and what is worked out from it once per reload |
+
+`finder`, `states`, `sign`, `access`, `cache` and `piston` do not need a server for their logic; their unit tests run with
+`cargo test`.
+
+Rules that keep it fast and safe:
+
+- Handlers first look up the block state in the table. Almost all blocks end there, without a look at a block entity.
+- No lock of the plugin is held while it calls the server.
+- Handlers of attacks that the config allows are switched off.
+- Nothing runs on a timer, except for doors that are about to close.
+
+## Build
+
+Rust 1.99 or later:
+
+```sh
+cargo build --release      # target/release/liblockblock.so
+cargo test
+cargo clippy --all-targets
+scripts/package.sh         # dist/lockblock-<version>.soul for this platform
+```
+
+A package can hold libraries for several platforms: build it on each and put the folders `native/<target>/` into one
+archive. Only Linux on x86-64 has been tested.
+
+## Live tests
+
+`testkit/` is a second plugin that plays scenarios with invented players on a real server: clicks, signs, doors, hoppers,
+explosions, pistons and mobs. The script starts a server of its own, on a free port of this machine only:
+
+```sh
+cargo build --release
+SOULSHALE_BIN=/path/to/soulshale scripts/e2e.sh          # everything
+SOULSHALE_BIN=/path/to/soulshale scripts/e2e.sh door     # scenarios with "door" in the name
+SOULSHALE_BIN=/path/to/soulshale scripts/e2e.sh --bench  # ticks under load
+```
+
+Starting a server means accepting [Minecraft's EULA](https://aka.ms/MinecraftEULA). Never install the test kit on a server
+that people use. The head of the script lists its settings; with a `LOCKBLOCK_E2E_DIR` for each, several runs
+work side by side.

@@ -1,0 +1,49 @@
+LockBlock
+Copyright (c) 2026 the LockBlock authors
+Licensed under the MIT License (see LICENSE).
+
+BlockLocker
+-----------
+LockBlock is a port of BlockLocker (https://github.com/rutgerkok/BlockLocker) by Rutger Kok and
+contributors, licensed under the MIT License: LICENSES/BlockLocker-MIT.txt.
+
+Its behaviour, the format of the data on its signs, the default lists of protected blocks, the
+words on the signs and the messages come from BlockLocker (state of commit
+14a9464b8a3f1137c5f1e082b82482d769a70986). The program itself is written anew in Rust. LockBlock is
+not an official version of BlockLocker; please report its problems to LockBlock, not to BlockLocker.
+
+The files in lang/ are BlockLocker's translations, converted to Minecraft's language file format, with
+a few messages added in English and German. BlockLocker's files and config name these translators:
+
+  cs     PetyXbron
+  de     Robert, Acursen
+  es     TheCiROMG
+  fr     Kervinou
+  hu     Crankiee
+  id     DustyGanteng
+  it     Fede2782
+  ja     ikafly144
+  ko     iLar0213
+  pl     Asentra_, KebabXL
+  tr     lostnt1
+  vi     SonThanhVN
+  zh     Halogly, MelodyYuuka
+  zh_hk  Halogly, flandretw
+  zh_tw  Halogly, flandretw
+
+Soulshale
+---------
+The compiled plugin contains the plugin SDK of Soulshale (the crates soulshale-plugin,
+soulshale-abi and soulshale-keys, https://github.com/hthoene/soulshale), unmodified:
+
+  Soulshale
+  Copyright 2026 Hannes Thöne
+  Licensed under the Apache License, Version 2.0: LICENSES/Apache-2.0.txt
+
+LockBlock works with soulshale-placeholders and soulshale-perms through the services of the server; it
+contains no code of them.
+
+Minecraft
+---------
+Minecraft is a trademark of Mojang AB. LockBlock is not an official Minecraft product and is not
+approved by, associated with or endorsed by Mojang or Microsoft.

@@ -1,0 +1,9 @@
+# Test servers only: this plugin joins players of its own and changes the world.
+id = "lockblock-testkit"
+name = "LockBlock test kit"
+version = "1.0.0"
+api = "1.0"
+library = "lockblock_testkit"
+soft-depends = ["lockblock"]
+threading = "concurrent"
+description = "Live end-to-end tests and load measurements for LockBlock."

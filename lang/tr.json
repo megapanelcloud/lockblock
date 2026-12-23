@@ -1,0 +1,20 @@
+{
+  "lockblock.no_access": "Bu bloğu kullanamazsınız, %s tarafından korunuyor.",
+  "lockblock.is_claimed_by": "Bu blok %s tarafından talep edildi.",
+  "lockblock.bypassed": "%s adlı korumayı atlattınız.",
+  "lockblock.expired": "Bu bloğun koruması sahibin etkin olmaması nedeniyle süresi doldu.",
+  "lockblock.claimed_container": "Bu konteynerı talep ettiniz. Başka kimse erişemez.",
+  "lockblock.claimed_manually": "Bir talep oluşturuldu. Sadece tabelada listelenen kişiler erişebilir.",
+  "lockblock.chest_hint": "Bu sandığın üzerine tabela koyarak koruyun.",
+  "lockblock.cannot_change_sign": "Bir talep edilen konteynerın yakınındaki tabelayı değiştiremezsiniz.",
+  "lockblock.add_more_users_sign_instead": "Bir korumada yalnızca bir [Özel] tabelası olabilir. Bunun yerine bir [Ekstra Kullanıcı] tabelası ekleyin.",
+  "lockblock.no_permission_for_claim": "Bir konteynerı talep etme izniniz yok, üzgünüm.",
+  "lockblock.not_nearby": "Yakınında korunabilir bir blok yok. Bir tabela taşıyarak bir konteynera (Shift-)sağ tıklayın.",
+  "lockblock.cannot_edit_owner": "Korumanın sahibini değiştiremezsiniz. Bunun yerine tabelayı kırın.",
+  "lockblock.line_number_out_of_bounds": "Lütfen 2 ile 4 arasında bir satır numarası girin, dahil.",
+  "lockblock.no_sign_selected": "Önce korunan bloklardan birindeki tabelaya sağ tıklayarak seçmelisiniz.",
+  "lockblock.player_name_too_long": "Oyuncu adı 16 karakterden fazla, bu da tabelaya sığmıyor. Ayrıca, Mojang'ın izin verdiği oyuncu adlarından daha uzun.",
+  "lockblock.updated_sign": "Tabela güncellendi!",
+  "lockblock.plugin_reloaded": "Yapılandırma dosyaları yeniden yüklendi!",
+  "lockblock.cannot_be_used_by_console": "Bu komut konsol tarafından kullanılamaz. Üzgünüm!"
+}

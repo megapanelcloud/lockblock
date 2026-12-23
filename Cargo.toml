@@ -1,0 +1,33 @@
+[package]
+name = "lockblock"
+version = "1.0.0"
+edition = "2024"
+rust-version = "1.99"
+description = "Protects chests, doors and other blocks with [Private] signs: a native Soulshale port of BlockLocker"
+license = "MIT"
+publish = false
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[workspace]
+
+[dependencies]
+soulshale-plugin = { git = "https://github.com/hthoene/soulshale", tag = "v0.1.0-beta.37+mc26.4.1" }
+
+[lints.rust]
+unsafe_code = "deny"
+missing_docs = "warn"
+
+[lints.clippy]
+unwrap_used = "warn"
+expect_used = "warn"
+panic = "warn"
+todo = "warn"
+
+[profile.release]
+lto = true
+codegen-units = 1
+strip = true
+# The server catches a panic at the plugin boundary; aborting would take it down.
+panic = "unwind"

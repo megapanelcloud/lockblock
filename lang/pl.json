@@ -1,0 +1,20 @@
+{
+  "lockblock.no_access": "Nie możesz użyć tego bloku, jest on chroniony przez %s.",
+  "lockblock.is_claimed_by": "Ten blok został zajęty przez %s.",
+  "lockblock.bypassed": "Właśnie ominąłeś ochronę %s.",
+  "lockblock.expired": "Ochrona tego bloku wygasła z powodu braku aktywności właściciela.",
+  "lockblock.claimed_container": "Zabezpieczono ten obiekt. Nikt inny nie ma do niego dostępu.",
+  "lockblock.claimed_manually": "Stworzono zabezpieczenie. Dostęp do niego mają tylko osoby wymienione na tabliczce.",
+  "lockblock.chest_hint": "Postaw tabliczkę na tej skrzyni, aby ją chronić.",
+  "lockblock.cannot_change_sign": "Nie można zmienić tabliczki w pobliżu zajętego obiektu.",
+  "lockblock.add_more_users_sign_instead": "Na danym zabezpieczeniu może być tylko jedna tabliczka [Prywatne]. Zamiast tego dodaj tabliczkę [Wiecej graczy].",
+  "lockblock.no_permission_for_claim": "Nie masz uprawnień do zajęcia tego obiektu, przykro mi.",
+  "lockblock.not_nearby": "W pobliżu nie ma bloku, który można ochronić. (Shift-)kliknij prawym przyciskiem myszy na obiekt z tabliczką w dłoni, aby go ochronić.",
+  "lockblock.cannot_edit_owner": "Nie możesz zmienić właściciela tego zabezpieczenia. Zniszcz tabliczkę.",
+  "lockblock.line_number_out_of_bounds": "Proszę wpisać numer wiersza z przedziału od 2 do 4 włącznie.",
+  "lockblock.no_sign_selected": "Musisz najpierw wybrać tabliczke na jednym z chronionych bloków klikając go prawym przyciskiem myszy.",
+  "lockblock.player_name_too_long": "Nazwa gracza ma ponad 16 znaków, co nie mieści się na znaku. Jest też dłuższa niż zezwala na to Mojang.",
+  "lockblock.updated_sign": "Zaktualizowano tabliczkę!",
+  "lockblock.plugin_reloaded": "Załadowano ponownie pliki konfiguracyjne!",
+  "lockblock.cannot_be_used_by_console": "Ta komenda nie może być użyta przez konsolę. Przepraszam!"
+}

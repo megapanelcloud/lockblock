@@ -1,0 +1,20 @@
+{
+  "lockblock.no_access": "Bạn không thể sử dụng khối này, nó đang được bảo vệ bởi %s.",
+  "lockblock.is_claimed_by": "Khối này đã được sở hữu bởi %s.",
+  "lockblock.bypassed": "Bạn đã bỏ qua các hạn chế truy cập của %s.",
+  "lockblock.expired": "Sự bảo vệ của khối này đã hết hạn vì chủ sỡ hữu của nó đã không hoạt động trong một thời gian dài.",
+  "lockblock.claimed_container": "Thùng chứa đồ này đã được bảo vệ. Không ai có thể mở được nó.",
+  "lockblock.claimed_manually": "Thúng chứa đồ đã được bảo vệ. Chỉ có những người được liệt kê mới mở được nó.",
+  "lockblock.chest_hint": "Đặt một cái bảng trên cái rương này để bảo vệ nó.",
+  "lockblock.cannot_change_sign": "Bạn không thể thay đổi một cái bảng gần một thùng chứa đồ đã có chủ sở hữu.",
+  "lockblock.add_more_users_sign_instead": "Chỉ có thể có một bảng [Riêng tư]. Thêm bảng [Thêm Người Chơi] để thêm nhiều người hơn.",
+  "lockblock.no_permission_for_claim": "Xin lỗi, bạn không có quyền sở hữu thùng chứa dồ.",
+  "lockblock.not_nearby": "Không có khối nào ở gần có thể được bảo vệ. (Shift-)chuột phải vào một thùng chứa đồ với một cái bảng ở trên tay để bảo vệ nó.",
+  "lockblock.cannot_edit_owner": "Bạn không thể thay đổi chủ sở hữu của khối được bảo vệ. Thay vào đó hãy phá hủy cái báng",
+  "lockblock.line_number_out_of_bounds": "Xin hãy nhập số dòng giữa 2 và 4.",
+  "lockblock.no_sign_selected": "Bạn phải chọn một cái bảng trên một khối mà bạn đã bảo vệ trước bằng cách đúp chuột phải vào nó.",
+  "lockblock.player_name_too_long": "Tên người chơi dài hơn 16 ký tự, nó không đủ chỗ ở trên bảng. Tên này cũng dài hơn giới hạn cho phép của Mojang đối với tên người chơi.",
+  "lockblock.updated_sign": "Đã cập nhật bảng.",
+  "lockblock.plugin_reloaded": "Đã tải lại tệp cài đặt",
+  "lockblock.cannot_be_used_by_console": "Xin lỗi!, câu lệnh này không thể sử dụng trong bảng điều khiển."
+}

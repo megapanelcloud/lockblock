@@ -1,0 +1,20 @@
+{
+  "lockblock.no_access": "Non puoi usare questo blocco, è protetto da %s.",
+  "lockblock.is_claimed_by": "Questo blocco è stato reclamato da %s.",
+  "lockblock.bypassed": "Hai appena ignorato una protezione di %s.",
+  "lockblock.expired": "La protezione di questo blocco è scaduta data l'inattività del proprietario.",
+  "lockblock.claimed_container": "Reclamato questo contenitore. Nessun altro può accedervi.",
+  "lockblock.claimed_manually": "Reclamato con successo. Solo le persone elencate nel cartello possono accedervi.",
+  "lockblock.chest_hint": "Posiziona un cartello su questo baula per proteggerlo.",
+  "lockblock.cannot_change_sign": "Non puoi cambiare un cartello vicino ad un contenitore reclamato.",
+  "lockblock.add_more_users_sign_instead": "Ci può essere solo una etichetta [Privato] su una protezione. Aggiungi invece l'etichetta [Più utenti].",
+  "lockblock.no_permission_for_claim": "Non hai il permesso di reclamare questo contenitore, spiacente.",
+  "lockblock.not_nearby": "Non è presente alcun blocco da proteggere. Utilizza (Shift-)tasto destro su un contenitore con un cartello in mano per proteggerlo.",
+  "lockblock.cannot_edit_owner": "Non puoi cambiare il proprietario della protezione. Distruggi invece il cartello",
+  "lockblock.line_number_out_of_bounds": "Per favore, utilizza un numero di linea compreso tra 2 e 4 inclusi.",
+  "lockblock.no_sign_selected": "Devi selezionare un cartello su uno dei tuoi blocchi protetti cliccando con il tasto destro su di esso.",
+  "lockblock.player_name_too_long": "Il nome del giocatore è di oltre 16 caratteri, ciò non permette di essere inserito sul cartello. Inoltre è più lungo dei caratteri massimi del nome concessi da Mojang.",
+  "lockblock.updated_sign": "Aggiornato il cartello!",
+  "lockblock.plugin_reloaded": "Ricaricati i file di configurazione con successo!",
+  "lockblock.cannot_be_used_by_console": "Questo comando non può essere usato dalla console. Spiacente!"
+}

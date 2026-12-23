@@ -1,0 +1,94 @@
+# LockBlock: chests, doors and other blocks protected by [Private] signs.
+# `/lockblock reload` reads this file again. Every value has a default: a line that is missing
+# or wrong is reported in the console and the default is used.
+
+[protect]
+# Blocks that can be protected: block ids, or block tags with a leading '#'.
+# https://minecraft.wiki/w/Block_tag_(Java_Edition) lists the tags.
+
+# Blocks that stand for themselves (a double chest counts as one).
+containers = [
+    "#minecraft:wooden_shelves",
+    "#minecraft:shulker_boxes",
+    "#minecraft:anvil",
+    "#minecraft:copper_chests",
+    "minecraft:barrel",
+    "minecraft:beacon",
+    "minecraft:blast_furnace",
+    "minecraft:brewing_stand",
+    "minecraft:chest",
+    "minecraft:crafter",
+    "minecraft:crafting_table",
+    "minecraft:dispenser",
+    "minecraft:dropper",
+    "minecraft:enchanting_table",
+    "minecraft:furnace",
+    "minecraft:hopper",
+    "minecraft:jukebox",
+    "minecraft:lectern",
+    "minecraft:smoker",
+    "minecraft:trapped_chest",
+]
+
+# Doors. Signs also count on the blocks above, below and beside the door.
+doors = ["#minecraft:doors"]
+
+# Blocks that hang on another block, which is protected too: the block below a fence gate, the
+# block a trapdoor (or a lever, if you add it) is attached to. Signs count on both.
+attachables = ["#minecraft:fence_gates", "#minecraft:trapdoors"]
+
+# true: one sign protects all containers of the same type that stand in a row or stack with
+# it (up to 10 blocks in each direction). false: each container needs its own sign.
+connect-containers = false
+
+# Tells players who place a chest how to protect it, at most every two minutes.
+chest-hint = true
+
+[doors]
+# The seconds after which an opened door, trapdoor or gate closes itself; 0 leaves it open.
+# A [Timer:X] line on a sign (1 to 9 seconds) comes before this value.
+close-after-seconds = 0
+
+[expiry]
+# The days an owner may stay away before the protection no longer keeps anybody out; 0 turns
+# this off. Only owners the server knows by UUID and last login can expire.
+days = 0
+
+[attacks]
+# What may get past protections. Everything not in this list is kept out:
+#   block_explosion  beds and respawn anchors that explode
+#   creeper, tnt     their explosions (tnt: also minecarts with TNT)
+#   ghast            fireballs
+#   enderman         endermen that pick up blocks
+#   fire             fire that burns blocks
+#   piston           pistons that move or break protected blocks, signs or supporting blocks
+#   zombie           zombies that break doors
+#   villager         villagers (and other mobs) that open doors
+#   golem            copper golems that open chests
+#   hopper           hoppers and hopper minecarts
+#   redstone         redstone that opens doors, trapdoors and fence gates
+#   unknown          any other explosion or mob
+allow = []
+
+[signs]
+# The words on the signs, in any language and without regard to case. The first word of each
+# list is the one the plugin writes itself. The other ones are BlockLocker's translations, so
+# signs of a world that used it keep working.
+private = ["[Private]", "[Soukromé]", "[Privat]", "[Privado]", "[Privé]", "[Privát]", "[Pribadi]", "[Privato]", "[プライベート]", "[Op slot]", "[Prywatne]", "[Özel]", "[Riêng Tư]", "[私有]", "[私人]"]
+more-users = ["[More Users]", "[Více uživatelů]", "[Mehr Benutzer]", "[Mas Usuarios]", "[Ainsi que]", "[Felhasználók]", "[User Lain]", "[Più utenti]", "[追加ユーザー]", "[Meer Spelers]", "[Wiecej graczy]", "[Ekstra Kullanıcı]", "[Thêm Người Chơi]", "[更多]"]
+# Tags for the other lines. They are written in brackets on the sign: [Everyone], [Timer:3].
+everyone = ["Everyone", "Všichni", "Jeder", "Todos", "ToutLeMonde", "Mindenki", "Chiunque", "全員", "Wszyscy", "Herkes", "Mọi người", "所有人"]
+redstone = ["Redstone", "Rudit", "Vöröskő", "レッドストーン", "Kızıltaş", "Đá đỏ", "红石", "紅石"]
+golem = ["Golem", "Golems", "铜傀儡", "傀儡", "銅人", "銅魔像"]
+timer = ["Timer", "Časovač", "Időzítő", "タイマー", "Licznik", "Zamanlayıcı", "Thời gian", "定时", "計時"]
+
+[messages]
+# Players read the messages in the language of their own client (17 languages come with the
+# plugin). A text here replaces one message for everybody. It is MiniMessage markup
+# (<red>, <gold>, <hover:...>) with {owner} for the owner's name and the placeholders of the
+# server (%player_name%, %lockblock_last_type%, ...). An empty text turns the message off.
+# The keys are the names in the lang/ folder with '-' instead of '_', for example:
+#   no-access, is-claimed-by, bypassed, expired, claimed-container, claimed-manually,
+#   chest-hint, cannot-change-sign, not-nearby, cannot-claim-here, no-permission-for-claim
+#
+# no-access = "<red>This block belongs to <yellow>{owner}</yellow>."

@@ -1,0 +1,20 @@
+{
+  "lockblock.no_access": "Kamu tidak dapat menggunakan blok ini, itu dilidungi oleh %s.",
+  "lockblock.is_claimed_by": "Blok ini sudah diklaim oleh %s.",
+  "lockblock.bypassed": "Kamu baru saja melewati proteksi %s.",
+  "lockblock.expired": "Proteksi blok ini sudah kadaluwarsa karena pemiliknya tidak aktif.",
+  "lockblock.claimed_container": "Mengklaim kontainer ini. Tidak ada orang lain yang dapat mengaksesnya.",
+  "lockblock.claimed_manually": "Berhasil membuat klaim. Hanya orang tercantum pada sign yang dapat mengaksesnya.",
+  "lockblock.chest_hint": "Tempatkan sign pada chest ini untuk melindunginya.",
+  "lockblock.cannot_change_sign": "Kamu tidak dapat mengubah sign di dekat kontainer yang sudah diklaim.",
+  "lockblock.add_more_users_sign_instead": "Hanya boleh ada satu sign [Private] pada sebuah proteksi. Tambahkan saja sign [More Users].",
+  "lockblock.no_permission_for_claim": "Kamu tidak punya izin untuk mengklaim kontainer, maaf.",
+  "lockblock.not_nearby": "Tidak ada block yang dapat dilindungi di dekat sini. (Shift-)klik-kanan kontainer dengan sign di tangan mu untuk melindunginya.",
+  "lockblock.cannot_edit_owner": "Kamu tidak dapat mengganti pemilik proteksi. Hancurkan saja sign itu.",
+  "lockblock.line_number_out_of_bounds": "Mohon masukkan nomor baris antara 2 dan 4, inklusif.",
+  "lockblock.no_sign_selected": "Kamu harus memilih sebuah sign di salah satu blok yang kamu lindungi dulu dengan mengeklik kanan itu.",
+  "lockblock.player_name_too_long": "Nama pemain lebih dari 16 karakter, dimana tidak muat pada sign. Itu juga lebih panjang dari yang diperbolekan Mojang untuk nama pemain.",
+  "lockblock.updated_sign": "Memperbarui sign!",
+  "lockblock.plugin_reloaded": "Memuat ulang file konfigurasi!",
+  "lockblock.cannot_be_used_by_console": "Perintah ini tidak dapat digunakan oleh konsol. Maaf!"
+}

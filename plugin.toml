@@ -1,0 +1,17 @@
+# The package description the server reads before it loads the library.
+id = "lockblock"
+name = "LockBlock"
+version = "1.0.0"
+description = "Protects chests, doors and other blocks with [Private] signs. A native port of BlockLocker (MIT, Rutger Kok and contributors)."
+# Plugin API version the plugin needs.
+api = "1.0"
+# Base name of the library: liblockblock.so, lockblock.dll, liblockblock.dylib.
+library = "lockblock"
+# The server calls the plugin from every world at once.
+threading = "concurrent"
+# Nothing runs while nobody is online; a door that will close keeps the server awake.
+sleep-safe = true
+# Only config.toml.
+uses = ["files"]
+# Placeholders and permission groups, when these are installed.
+soft-depends = ["soulshale-placeholders", "soulshale-perms"]

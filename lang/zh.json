@@ -1,0 +1,20 @@
+{
+  "lockblock.no_access": "你不能使用这个方块, 它属于 %s.",
+  "lockblock.is_claimed_by": "这个方块属于 %s.",
+  "lockblock.bypassed": "你绕过了 %s 的访问限制.",
+  "lockblock.expired": "由于该方块的拥有者不活跃, 保护已失效.",
+  "lockblock.claimed_container": "已成功上锁. 其他人将无法使用.",
+  "lockblock.claimed_manually": "已成功上锁. 只有名单上的人才能访问.",
+  "lockblock.chest_hint": "手持告示牌并右键箱子来锁定箱子.",
+  "lockblock.cannot_change_sign": "你不能编辑.",
+  "lockblock.add_more_users_sign_instead": "只能有一个 [私有] 告示牌. 放置 [更多] 告示牌来添加更多玩家.",
+  "lockblock.no_permission_for_claim": "你没有权限.",
+  "lockblock.not_nearby": "附近没有可被保护的方块, 手持告示牌按住Shift并右键容器来保护它.",
+  "lockblock.cannot_edit_owner": "你不能编辑拥有者，请破坏这个告示牌",
+  "lockblock.line_number_out_of_bounds": "请输入2~4之间的行数(包括2和4).",
+  "lockblock.no_sign_selected": "你需要右键来选择告示牌.",
+  "lockblock.player_name_too_long": "玩家名称过长.",
+  "lockblock.updated_sign": "已更新告示牌!",
+  "lockblock.plugin_reloaded": "已重新加载配置文件!",
+  "lockblock.cannot_be_used_by_console": "该命令无法通过控制台输出."
+}

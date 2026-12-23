@@ -1,0 +1,20 @@
+{
+  "lockblock.no_access": "Ezt nem használhatod. A védelem tulajdonosa %s.",
+  "lockblock.is_claimed_by": "A védelem tulajdonosa %s.",
+  "lockblock.bypassed": "%s védelme adminisztrátori jogosulktságod miatt ignorálva.",
+  "lockblock.expired": "Ennek a blokknak a védelme a tulajdonos inaktivitása miatt lejárt.",
+  "lockblock.claimed_container": "Sikeresen levédve. Csak Te férsz hozzá mostantól.",
+  "lockblock.claimed_manually": "Sikeresen levédve. A táblán feltüntetett játékosok férnek csak hozzá.",
+  "lockblock.chest_hint": "Tegyél egy táblát erre a ládára, hogy megvédd azt.",
+  "lockblock.cannot_change_sign": "Levédet blokk közelében nem módosíthatsz táblákat.",
+  "lockblock.add_more_users_sign_instead": "Csak egy [Privát] tábla lehet egy védett blokkon. További játékosokat ha szeretnél a védelemhez adni, akkor használd a [Felhasználók] feliratot a táblát.",
+  "lockblock.no_permission_for_claim": "nincsjog",
+  "lockblock.not_nearby": "Nincs védett blokk a környékeden. Shift+jobb gomb egy tároló blokkra egy táblával a kezedben, hogy levédd azt.",
+  "lockblock.cannot_edit_owner": "A védelem tulajdonosát nem változtathatod meg. Inkább semmisítsd meg a táblát.",
+  "lockblock.line_number_out_of_bounds": "Kérlek, 2 és 4 közötti sorszámot adj meg.",
+  "lockblock.no_sign_selected": "Először válassz ki egy olyan táblát jobb gombbal, ami egy védett blokkon van",
+  "lockblock.player_name_too_long": "A játékos neve több mint 16 karakterből áll, ami nem fér el a táblán. Hosszabb is, mint amennyit a Mojang lehetővé tesz a játékosok számára.",
+  "lockblock.updated_sign": "A tábla frissítve!",
+  "lockblock.plugin_reloaded": "A konfigurációs fájlok újratöltve!",
+  "lockblock.cannot_be_used_by_console": "Ezt a parancsot a konzol nem tudja használni. Sajnálom!"
+}

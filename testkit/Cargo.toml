@@ -1,0 +1,30 @@
+[package]
+name = "lockblock-testkit"
+version = "1.0.0"
+edition = "2024"
+rust-version = "1.95"
+description = "Live end-to-end tests and load measurements for LockBlock, played by players without a client"
+license = "MIT"
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+
+# Its own workspace: the plugin's build never sees the test kit.
+[workspace]
+
+[dependencies]
+soulshale-plugin = { git = "https://github.com/hthoene/soulshale", tag = "v0.1.0-beta.37+mc26.4.1" }
+
+[lints.rust]
+unsafe_code = "forbid"
+
+[lints.clippy]
+unwrap_used = "warn"
+expect_used = "warn"
+panic = "warn"
+todo = "warn"
+
+[profile.release]
+opt-level = 2
+panic = "unwind"

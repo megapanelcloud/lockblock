@@ -1,0 +1,194 @@
+//! Right clicks on protected blocks and signs.
+
+use std::sync::Arc;
+
+use soulshale_plugin::abi::events::interact;
+use soulshale_plugin::abi::hand;
+use soulshale_plugin::event::{InteractEvent, LecternEvent};
+use soulshale_plugin::{Ctx, Event as _, Result};
+
+use crate::access::{Access, Visitor};
+use crate::claims::{is_spectator, uses_item_sneaking};
+use crate::doors::{self, Sound};
+use crate::finder::{Protection, Search};
+use crate::messages::Msg;
+use crate::permissions as node;
+use crate::players::Last;
+use crate::pos::{Dir, Pos};
+use crate::sign::Kind;
+use crate::state::{State, world_of};
+use crate::states::{Class, Info};
+use crate::world::View;
+
+/// A click on a protected block.
+struct Click<'a> {
+    view: &'a View<'a>,
+    who: &'a Visitor,
+    at: Pos,
+    info: Info,
+    off_hand: bool,
+    access: Access,
+}
+
+impl State {
+    /// A player clicks a block.
+    pub fn on_interact(self: &Arc<State>, ctx: &Ctx<'_>, e: &mut InteractEvent<'_>) -> Result<()> {
+        if e.action() != interact::USE_ON_BLOCK {
+            return Ok(());
+        }
+        crate::view!(self, ctx, e.world() => settings, view);
+        let at: Pos = e.pos().into();
+        let Some(mut protection) = view.finder().find(at, Search::All) else {
+            if self.place_sign(&view, e, Kind::Private)? {
+                e.cancel();
+            }
+            return Ok(());
+        };
+        let Some(who) = Visitor::of(e.player(), e.world()) else {
+            return Ok(());
+        };
+        self.update_signs(&view, &mut protection);
+        let info = settings.states.get(e.state());
+        let mut access = self
+            .rules
+            .access(&protection, &who, settings.values.expiry_days);
+        if access == Access::Denied && info.class() == Class::Sign && who.can(node::ADMIN) {
+            // Admins change signs, also without the permission to use what they protect.
+            access = Access::Bypassed;
+        }
+        let click = Click {
+            view: &view,
+            who: &who,
+            at,
+            info,
+            off_hand: e.hand() == hand::OFF,
+            access,
+        };
+        if !click.off_hand {
+            self.players.set_last(
+                who.uuid,
+                Last {
+                    owner: protection.owner_name().to_owned(),
+                    class: protection.class,
+                    access,
+                    pos: at,
+                },
+            );
+        }
+        if access.is_allowed() {
+            self.allowed(&click, &protection, e)
+        } else {
+            denied(&click, &protection, e)
+        }
+    }
+
+    fn allowed(
+        self: &Arc<State>,
+        click: &Click<'_>,
+        protection: &Protection,
+        e: &mut InteractEvent<'_>,
+    ) -> Result<()> {
+        let (view, who) = (click.view, click.who);
+        let values = &view.settings.values;
+        let clicked_sign = click.info.class() == Class::Sign;
+        if !click.off_hand {
+            match click.access {
+                Access::Expired => Msg::Expired.send(values, who.uuid, &[]),
+                // Everybody may read a lectern.
+                Access::Bypassed if !clicked_sign && !click.info.has_book() => {
+                    Msg::Bypassed.send(values, who.uuid, &[protection.owner_name()]);
+                }
+                _ => {}
+            }
+        }
+        if clicked_sign {
+            if click.access != Access::Owner && !who.can(node::ADMIN) {
+                e.cancel();
+                return Ok(());
+            }
+            self.players.select(who.uuid, view.world, click.at);
+            if click.off_hand || view.ctx.entity(who.uuid).sneaking()? {
+                e.cancel();
+            }
+            return Ok(());
+        }
+        if click.access == Access::Owner && self.place_sign(view, e, Kind::MoreUsers)? {
+            e.cancel();
+            return Ok(());
+        }
+        if !click.info.protectable() {
+            return Ok(());
+        }
+        let Some(open) = doors::is_open(view, protection) else {
+            return Ok(());
+        };
+        if uses_item_sneaking(view.ctx, who.uuid)? || is_spectator(who.uuid)? {
+            return Ok(());
+        }
+        e.cancel();
+        if click.off_hand {
+            return Ok(());
+        }
+        let towards = Dir::from_yaw(view.ctx.entity(who.uuid).location()?.yaw);
+        doors::set_open(
+            view,
+            protection,
+            !open,
+            Some(towards),
+            Sound::ClickedBy(who.uuid),
+        )?;
+        if open {
+            return Ok(());
+        }
+        self.close_later(view, protection)
+    }
+
+    /// A player takes a book from a lectern or puts one on it. Reading is free.
+    pub fn on_lectern(&self, ctx: &Ctx<'_>, e: &mut LecternEvent<'_>) -> Result<()> {
+        let world = world_of(e.player())?;
+        crate::view!(self, ctx, world => settings, view);
+        let Some(protection) = view.finder().find(e.pos().into(), Search::All) else {
+            return Ok(());
+        };
+        let Some(who) = Visitor::of(e.player(), world) else {
+            return Ok(());
+        };
+        let values = &settings.values;
+        match self.rules.access(&protection, &who, values.expiry_days) {
+            Access::Denied => {
+                e.cancel();
+                Msg::NoAccess.send(values, who.uuid, &[protection.owner_name()]);
+            }
+            Access::Bypassed => Msg::Bypassed.send(values, who.uuid, &[protection.owner_name()]),
+            Access::Expired => Msg::Expired.send(values, who.uuid, &[]),
+            Access::Owner | Access::Allowed => {}
+        }
+        Ok(())
+    }
+}
+
+/// Keeps a player out.
+fn denied(click: &Click<'_>, protection: &Protection, e: &mut InteractEvent<'_>) -> Result<()> {
+    if click.info.lectern() {
+        // Everybody may read; the events of the lectern keep the book on it.
+        let item = e.item();
+        let is_book = !item.is_empty() && click.view.settings.keys.books.contains(&item.kind()?);
+        if click.info.has_book() || !is_book {
+            return Ok(());
+        }
+    }
+    e.cancel();
+    if !click.off_hand {
+        let message = if click.info.class() == Class::Sign {
+            Msg::IsClaimedBy
+        } else {
+            Msg::NoAccess
+        };
+        message.send(
+            &click.view.settings.values,
+            click.who.uuid,
+            &[protection.owner_name()],
+        );
+    }
+    Ok(())
+}

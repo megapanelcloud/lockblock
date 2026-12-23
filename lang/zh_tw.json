@@ -1,0 +1,20 @@
+{
+  "lockblock.no_access": "你不能使用這個方塊，它屬於 %s。",
+  "lockblock.is_claimed_by": "這個方塊屬於 %s。",
+  "lockblock.bypassed": "你剛剛繞過了 %s 的保護。",
+  "lockblock.expired": "由於此方塊的擁有者不活躍，保護已失效。",
+  "lockblock.claimed_container": "已成功認領此容器。其他人將無法使用。",
+  "lockblock.claimed_manually": "已成功認領。只有清單上的人才能存取。",
+  "lockblock.chest_hint": "手持告示牌，並對儲物箱點擊右鍵來認領它。",
+  "lockblock.cannot_change_sign": "你不能編輯已認領容器的告示牌。",
+  "lockblock.add_more_users_sign_instead": "一個保護只能有一個 [私人] 告示牌。請放置 [更多] 告示牌來加入更多玩家。",
+  "lockblock.no_permission_for_claim": "抱歉。你沒有認領容器的權限。",
+  "lockblock.not_nearby": "附近沒有可被保護的方塊。手持告示牌按住 Shift 鍵，並對容器點擊右鍵來保護它。",
+  "lockblock.cannot_edit_owner": "你不能變更保護的擁有者，請改為破壞該告示牌。",
+  "lockblock.line_number_out_of_bounds": "請輸入 2～4 之間的行數（包括 2 和 4）。",
+  "lockblock.no_sign_selected": "必須先對受保護方塊的告示牌點擊右鍵選擇。",
+  "lockblock.player_name_too_long": "玩家名稱超過 16 個字元，告示牌無法容納。它也比 Mojang 允許的玩家名稱還要長。",
+  "lockblock.updated_sign": "已更新告示牌！",
+  "lockblock.plugin_reloaded": "已重新載入設定檔！",
+  "lockblock.cannot_be_used_by_console": "抱歉！此指令無法在控制台使用。"
+}
