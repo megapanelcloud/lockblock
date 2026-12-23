@@ -1,6 +1,7 @@
 //! What is played. Every scenario has a plot of its own: the origin is the block of air above the
 //! grass, the players stand three blocks south of it and look at it.
 
+mod bypass;
 mod containers;
 mod data;
 mod doors;
@@ -75,6 +76,12 @@ pub const ALL: &[Scenario] = &[
     of("world.hopper_cart", world::hopper_cart),
     of("world.explosion", world::explosion),
     of("world.piston", world::piston),
+    of("bypass.floor", bypass::floor),
+    of("bypass.shared_block", bypass::shared_block),
+    of("bypass.copper", bypass::copper),
+    of("bypass.shelf", bypass::shelf),
+    of("bypass.dropper", bypass::dropper),
+    of("bypass.wind", bypass::wind),
     of("command.set", misc::set),
     of("command.info_reload", misc::info_reload),
     of("placeholders", misc::placeholders),
