@@ -2,7 +2,9 @@
 
 use soulshale_plugin::abi::ai::nav_flag;
 use soulshale_plugin::abi::blocks::signal_kind;
-use soulshale_plugin::event::{GameSignalEvent, ItemMoveEvent, PhysicsEvent};
+use soulshale_plugin::event::{
+    CrafterCraftEvent, DispenseEvent, GameSignalEvent, ItemMoveEvent, PhysicsEvent,
+};
 use soulshale_plugin::{Ctx, Event as _, Key, Owner, Result, raw, scheduler};
 
 use crate::config::Attack;
@@ -30,6 +32,24 @@ impl State {
                 e.cancel();
                 return Ok(());
             }
+        }
+        Ok(())
+    }
+
+    /// Redstone makes a dispenser or dropper throw an item out.
+    pub fn on_dispense(&self, ctx: &Ctx<'_>, e: &mut DispenseEvent<'_>) -> Result<()> {
+        crate::view!(self, ctx, e.world() => settings, view);
+        if !self.machines(&view, e.pos().into()).redstone {
+            e.cancel();
+        }
+        Ok(())
+    }
+
+    /// Redstone makes a crafter craft, which throws the result out.
+    pub fn on_craft(&self, ctx: &Ctx<'_>, e: &mut CrafterCraftEvent<'_>) -> Result<()> {
+        crate::view!(self, ctx, e.world() => settings, view);
+        if !self.machines(&view, e.pos().into()).redstone {
+            e.cancel();
         }
         Ok(())
     }

@@ -33,9 +33,16 @@ impl State {
         let Some(who) = Visitor::of(e.player(), e.world()) else {
             return Ok(());
         };
-        let outcome = match view.finder().for_new_sign(at) {
-            Some(p) if p.main_sign().is_some() => self.edit(&who, &p, &mut change),
-            other => self.claim(&view, &who, at, other.as_ref(), &mut change)?,
+        let joined: Vec<Protection> = view.finder().joined_by_new_sign(at).collect();
+        // One that is somebody else's decides.
+        let owned = joined.iter().filter(|p| p.main_sign().is_some());
+        let protection = owned
+            .clone()
+            .find(|p| !self.rules.is_owner(p, &who))
+            .or_else(|| owned.clone().next());
+        let outcome = match protection {
+            Some(p) => self.edit(&who, p, &mut change),
+            None => self.claim(&view, &who, at, joined.first(), &mut change)?,
         };
         let before = match outcome {
             Outcome::Keep(note) => {

@@ -21,29 +21,49 @@ impl State {
     pub fn on_break(self: &Arc<State>, ctx: &Ctx<'_>, e: &mut PlayerBlockEvent<'_>) -> Result<()> {
         crate::view!(self, ctx, e.world() => settings, view);
         let at: Pos = e.pos().into();
-        let Some(protection) = view.finder().find(at, Search::All) else {
+        let finder = view.finder();
+        let lost: Vec<Protection> = finder.lost_with(at).collect();
+        if lost.is_empty() {
             return Ok(());
-        };
+        }
         let Some(who) = Visitor::of(e.player(), e.world()) else {
             return Ok(());
         };
-        let values = &settings.values;
-        if !self.rules.is_owner(&protection, &who) {
-            if who.can(node::ADMIN) {
-                Msg::Bypassed.send(values, who.uuid, &[protection.owner_name()]);
-            } else if is_expired(&protection, values.expiry_days) {
-                Msg::Expired.send(values, who.uuid, &[]);
-            } else {
-                e.cancel();
-                Msg::NoAccess.send(values, who.uuid, &[protection.owner_name()]);
-                return Ok(());
-            }
+        if !self.may_break(&view, e, &who, &lost) {
+            return Ok(());
         }
         self.cache.clear();
-        if protection.main_sign().is_some_and(|s| s.pos == at) {
-            self.break_other_signs(e.world(), at, &protection, who.uuid)?;
+        for protection in &lost {
+            if protection.main_sign().is_some_and(|s| s.pos == at) {
+                self.break_other_signs(e.world(), at, protection, who.uuid)?;
+            }
         }
         Ok(())
+    }
+
+    /// Whether a player may end all these protections; cancels the event when not.
+    fn may_break(
+        &self,
+        view: &View<'_>,
+        e: &mut PlayerBlockEvent<'_>,
+        who: &Visitor,
+        lost: &[Protection],
+    ) -> bool {
+        let values = &view.settings.values;
+        let mut others = lost.iter().filter(|p| !self.rules.is_owner(p, who));
+        let Some(first) = others.clone().next() else {
+            return true;
+        };
+        if who.can(node::ADMIN) {
+            Msg::Bypassed.send(values, who.uuid, &[first.owner_name()]);
+        } else if let Some(kept) = others.find(|p| !is_expired(p, values.expiry_days)) {
+            e.cancel();
+            Msg::NoAccess.send(values, who.uuid, &[kept.owner_name()]);
+            return false;
+        } else {
+            Msg::Expired.send(values, who.uuid, &[]);
+        }
+        true
     }
 
     /// The `[More Users]` signs go with the main sign, once that is really gone.

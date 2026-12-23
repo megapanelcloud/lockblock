@@ -6,12 +6,10 @@
 use std::sync::{Arc, Mutex, OnceLock, PoisonError, RwLock};
 
 use soulshale_plugin::services::{self, Action};
-use soulshale_plugin::{
-    Config, Ctx, Error, Player, Result, Subscription, Uuid, World, WorldHandle, raw,
-};
+use soulshale_plugin::{Ctx, Error, Player, Result, Subscription, Uuid, World, WorldHandle, raw};
 
 use crate::access::{Rules, Visitor};
-use crate::config::{Attack, DEFAULTS, Values};
+use crate::config::{Attack, DEFAULTS, ServerConfig, Values};
 use crate::logic::cache::{Cache, Machines};
 use crate::logic::doors::Timers;
 use crate::logic::finder::{Blocks, Finder, Protection, Search};
@@ -26,7 +24,6 @@ use crate::world::{self, View};
 /// The state of the plugin.
 #[derive(Debug)]
 pub struct State {
-    config: Config,
     settings: RwLock<Option<Arc<Settings>>>,
     /// What machines may do, for a few seconds.
     pub cache: Cache,
@@ -46,9 +43,8 @@ pub struct State {
 
 impl State {
     /// The state before the worlds exist.
-    pub fn new(config: Config, protect_event: u32) -> State {
+    pub fn new(protect_event: u32) -> State {
         State {
-            config,
             settings: RwLock::default(),
             cache: Cache::default(),
             players: Players::default(),
@@ -86,7 +82,7 @@ impl State {
     /// Looks everything up again for the values of the config the server has read.
     pub fn apply(&self) -> Result<()> {
         let mut warn = |text: String| soulshale_plugin::warn!("config.toml: {text}");
-        let values = Values::read(&self.config, &mut warn);
+        let values = Values::read(&ServerConfig, &mut warn);
         let settings = Arc::new(Settings::build(values, &mut warn)?);
         let allow = settings.values.allow;
         soulshale_plugin::info!(

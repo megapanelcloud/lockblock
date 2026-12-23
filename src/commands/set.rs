@@ -59,11 +59,13 @@ impl State {
         let Some(who) = Visitor::of(uuid, world) else {
             return Ok(Msg::NoSignSelected);
         };
-        let Some(mut protection) = view.finder().find(at, Search::All) else {
+        let finder = view.finder();
+        let Some(mut protection) = finder.find(at, Search::All) else {
             return Ok(Msg::NoSignSelected);
         };
         let admin = who.can(node::ADMIN);
-        if !admin && !self.rules.is_owner(&protection, &who) {
+        // A sign that also counts for somebody else's door is not the player's to change.
+        if !admin && finder.lost_with(at).any(|p| !self.rules.is_owner(&p, &who)) {
             return Ok(Msg::CannotChangeSign);
         }
         let Some(sign) = protection.signs.iter_mut().find(|s| s.pos == at) else {

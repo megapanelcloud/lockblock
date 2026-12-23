@@ -2,6 +2,9 @@
 # `/lockblock reload` reads this file again. Every value has a default: a line that is missing
 # or wrong is reported in the console and the default is used.
 
+# The version of this file's layout.
+config-version = 1
+
 [protect]
 # Blocks that can be protected: block ids, or block tags with a leading '#'.
 # https://minecraft.wiki/w/Block_tag_(Java_Edition) lists the tags.

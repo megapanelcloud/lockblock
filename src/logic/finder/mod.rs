@@ -111,29 +111,69 @@ impl<B: Blocks> Finder<'_, B> {
         if search == Search::Main {
             return None;
         }
-        if info.class() == Class::Sign {
-            // Reading the sign first rules out all the signs that protect nothing.
-            self.blocks.sign(pos)?;
-            let holder = pos.step(info.support()?);
-            return self
-                .candidates(holder)
-                .filter_map(|(at, info)| self.at_protectable(at, info))
-                .find(|p| p.signs.iter().any(|s| s.pos == pos));
-        }
-        self.held_by(pos)
-            .find_map(|(at, info)| self.at_protectable(at, info))
+        self.lost_with(pos).next()
     }
 
-    /// The protection a sign belongs to or would join, whatever is written on it.
-    pub fn for_new_sign(&self, sign: Pos) -> Option<Protection> {
-        self.for_sign_on(sign.step(self.sign_support(sign)?))
+    /// Every protection that ends when the block at `pos` goes or moves: the block's own and
+    /// those of the doors and attachables it holds. For a sign: every protection it is part of.
+    pub fn lost_with(&self, pos: Pos) -> impl Iterator<Item = Protection> {
+        let info = self.blocks.info(pos);
+        let sign = (info.class() == Class::Sign).then_some(pos);
+        // Reading the sign first rules out all the signs that protect nothing.
+        let holder = match sign {
+            Some(_) => self
+                .blocks
+                .sign(pos)
+                .and_then(|_| Some(pos.step(info.support()?))),
+            None => Some(pos),
+        };
+        holder
+            .into_iter()
+            .flat_map(|holder| self.candidates(holder))
+            .filter_map(|(at, info)| self.at_protectable(at, info))
+            .filter(move |p| sign.is_none_or(|sign| p.signs.iter().any(|s| s.pos == sign)))
     }
 
-    /// The protection a new sign on `holder` would join. Every protection that would count the
-    /// sign is looked at, so nobody gets into one from a block next to it.
-    pub fn for_sign_on(&self, holder: Pos) -> Option<Protection> {
+    /// Every protection a sign at `sign` belongs to or would join, whatever is written on it.
+    pub fn joined_by_new_sign(&self, sign: Pos) -> impl Iterator<Item = Protection> {
+        self.sign_support(sign)
+            .into_iter()
+            .flat_map(move |dir| self.joined_by_sign_on(sign.step(dir)))
+    }
+
+    /// Every protection that would count a new sign on `holder`: of the block itself, of the
+    /// doors and attachables it holds and, for containers that share signs, of every container
+    /// connected with it. Nobody gets into one from a block next to it.
+    pub fn joined_by_sign_on(&self, holder: Pos) -> impl Iterator<Item = Protection> {
         self.candidates(holder)
-            .find_map(|(at, info)| self.at_protectable(at, info))
+            .flat_map(|(at, info)| match info.class() {
+                Class::Container => self.container(at, info),
+                _ => vec![at],
+            })
+            .filter_map(|at| self.at_protectable(at, self.blocks.info(at)))
+    }
+
+    /// The protections of the shelves whose slots a click on the shelf at `pos` swaps too:
+    /// powered shelves connect to a row of up to three.
+    pub fn shelf_row(&self, pos: Pos, info: Info) -> impl Iterator<Item = Protection> {
+        let mut row = Vec::new();
+        if let Some(facing) = info.facing().filter(|_| info.chained()) {
+            row.push(pos);
+            let side = facing.clockwise();
+            for dir in [side, side.opposite()] {
+                let mut at = pos;
+                for _ in 0..2 {
+                    at = at.step(dir);
+                    let next = self.blocks.info(at);
+                    if !next.chained() || next.facing() != Some(facing) {
+                        break;
+                    }
+                    row.push(at);
+                }
+            }
+        }
+        row.into_iter()
+            .filter_map(|at| self.at_protectable(at, self.blocks.info(at)))
     }
 
     /// The protectable block a sign at `sign` would protect.
@@ -362,7 +402,10 @@ mod tests {
             blocks: &w,
             connect: false,
         };
-        let joined = finder.for_new_sign(Pos::new(1, 0, -1)).unwrap();
+        let joined = finder
+            .joined_by_new_sign(Pos::new(1, 0, -1))
+            .next()
+            .unwrap();
         assert_eq!(joined.owner_name(), "Alex");
     }
 
@@ -397,7 +440,115 @@ mod tests {
             finder.protectable_for_sign(Pos::new(0, 0, -1)).unwrap().0,
             Pos::new(0, 1, 0)
         );
-        assert!(finder.for_new_sign(Pos::new(0, 0, -1)).is_some());
+        assert!(
+            finder
+                .joined_by_new_sign(Pos::new(0, 0, -1))
+                .next()
+                .is_some()
+        );
+    }
+
+    fn owners(protections: impl Iterator<Item = Protection>) -> Vec<String> {
+        let mut owners: Vec<String> = protections.map(|p| p.owner_name().to_owned()).collect();
+        owners.dedup();
+        owners
+    }
+
+    const BO: [&str; 4] = ["[Private]", "Bo", "", ""];
+
+    #[test]
+    fn a_block_under_a_door_takes_the_door_with_it() {
+        let mut w = World::default();
+        w.door((0, 1, 0), "left");
+        w.wall_sign((0, 3, -1), "north", ALEX);
+        // An unprotected barrel holds the door.
+        w.put(
+            (0, 0, 0),
+            Class::Container,
+            7,
+            "minecraft:barrel[facing=up]",
+        );
+        let finder = Finder {
+            blocks: &w,
+            connect: false,
+        };
+        assert_eq!(owners(finder.lost_with(Pos::new(0, 0, 0))), ["Alex"]);
+        // A protected barrel is one protection more, not instead of the door's.
+        w.wall_sign((0, 0, 1), "south", BO);
+        let finder = Finder {
+            blocks: &w,
+            connect: false,
+        };
+        let lost: Vec<usize> = finder
+            .lost_with(Pos::new(0, 0, 0))
+            .map(|p| p.signs.len())
+            .collect();
+        assert_eq!(lost, [1, 2], "the barrel's and the door's with both signs");
+    }
+
+    #[test]
+    fn a_block_between_two_doors_joins_both() {
+        let mut w = World::default();
+        // The block at (0, 0, 0) stands between the doors of Bo (west) and Alex (east).
+        w.door((-1, 0, 0), "left");
+        w.wall_sign((-1, 2, -1), "north", BO);
+        w.door((1, 0, 0), "right");
+        w.wall_sign((1, 2, -1), "north", ALEX);
+        let finder = Finder {
+            blocks: &w,
+            connect: false,
+        };
+        let joined = owners(finder.joined_by_sign_on(Pos::new(0, 0, 0)));
+        assert!(joined.contains(&"Alex".to_owned()) && joined.contains(&"Bo".to_owned()));
+    }
+
+    #[test]
+    fn a_sign_on_a_connected_container_joins_its_neighbours_protections() {
+        let mut w = World::default();
+        w.chest((0, 0, 0), "single");
+        w.chest((1, 0, 0), "single");
+        w.put(
+            (1, 1, 0),
+            Class::Container,
+            1,
+            "minecraft:chest[facing=north,type=single]",
+        );
+        w.wall_sign((0, 0, -1), "north", ALEX);
+        let finder = Finder {
+            blocks: &w,
+            connect: true,
+        };
+        // The chest on top is not in Alex's row, but shares the column of one that is.
+        assert_eq!(
+            owners(finder.joined_by_sign_on(Pos::new(1, 1, 0))),
+            ["Alex"]
+        );
+    }
+
+    #[test]
+    fn powered_shelves_in_a_row_are_used_together() {
+        let mut w = World::default();
+        let shelf = "minecraft:oak_shelf[facing=north,powered=true,side_chain=left]";
+        w.put((0, 0, 0), Class::Container, 8, shelf);
+        w.put((1, 0, 0), Class::Container, 8, shelf);
+        w.wall_sign((1, 0, -1), "north", ALEX);
+        let clicked = w.info(Pos::new(0, 0, 0));
+        let finder = Finder {
+            blocks: &w,
+            connect: false,
+        };
+        assert_eq!(
+            owners(finder.shelf_row(Pos::new(0, 0, 0), clicked)),
+            ["Alex"]
+        );
+        let alone = "minecraft:oak_shelf[facing=north,powered=false,side_chain=unconnected]";
+        w.put((0, 0, 0), Class::Container, 8, alone);
+        let finder = Finder {
+            blocks: &w,
+            connect: false,
+        };
+        let clicked = w.info(Pos::new(0, 0, 0));
+        assert!(owners(finder.shelf_row(Pos::new(0, 0, 0), clicked)).is_empty());
     }
 
     #[test]

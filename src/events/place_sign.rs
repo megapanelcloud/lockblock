@@ -69,10 +69,10 @@ impl State {
         let Some(waterlogged) = view.settings.keys.room_for_sign(old) else {
             return Ok(false);
         };
-        // The sign could also count for a door beside the block.
-        if kind == Kind::Private
-            && let Some(other) = finder.for_sign_on(holder)
-            && !self.rules.is_owner(&other, &who)
+        // The sign could also count for a door or container beside the block.
+        if finder
+            .joined_by_sign_on(holder)
+            .any(|other| !self.rules.is_owner(&other, &who))
         {
             Msg::CannotChangeSign.send(&view.settings.values, who.uuid, &[]);
             return Ok(false);

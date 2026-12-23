@@ -4,7 +4,6 @@ use soulshale_plugin::event::{ActionEvent, BlockChangeEvent, ChangeBlockEvent, E
 use soulshale_plugin::{Ctx, Event as _, Key, Result};
 
 use crate::config::Attack;
-use crate::logic::finder::Search;
 use crate::settings::Settings;
 use crate::state::State;
 use crate::world::Snapshot;
@@ -42,7 +41,7 @@ impl State {
         }
         let finder = snapshot.finder();
         for (destroy, &pos) in e.destroy().iter_mut().zip(blocks) {
-            if *destroy != 0 && finder.find(pos.into(), Search::All).is_some() {
+            if *destroy != 0 && finder.lost_with(pos.into()).next().is_some() {
                 *destroy = 0;
             }
         }
@@ -62,7 +61,7 @@ impl State {
             Attack::Unknown
         };
         if !settings.values.allow.allows(attack)
-            && view.finder().find(e.pos().into(), Search::All).is_some()
+            && view.finder().lost_with(e.pos().into()).next().is_some()
         {
             e.cancel();
         }
@@ -72,7 +71,7 @@ impl State {
     /// Fire burns a block.
     pub fn on_burn(&self, ctx: &Ctx<'_>, e: &mut BlockChangeEvent<'_>) -> Result<()> {
         crate::view!(self, ctx, e.world() => settings, view);
-        if view.finder().find(e.pos().into(), Search::All).is_some() {
+        if view.finder().lost_with(e.pos().into()).next().is_some() {
             e.cancel();
         }
         Ok(())
@@ -82,7 +81,7 @@ impl State {
     pub fn on_break_door(&self, ctx: &Ctx<'_>, e: &mut ActionEvent<'_>) -> Result<()> {
         let world = ctx.entity(e.entity()).location()?.world;
         crate::view!(self, ctx, world => settings, view);
-        if view.finder().find(e.pos().into(), Search::All).is_some() {
+        if view.finder().lost_with(e.pos().into()).next().is_some() {
             e.cancel();
         }
         Ok(())

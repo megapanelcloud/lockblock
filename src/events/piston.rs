@@ -4,7 +4,6 @@ use soulshale_plugin::abi::data::{block_type_flag, push_reaction};
 use soulshale_plugin::event::PistonEvent;
 use soulshale_plugin::{Ctx, Event as _, Result, raw};
 
-use crate::logic::finder::Search;
 use crate::logic::piston::{Reaction, pulled};
 use crate::logic::pos::{Dir, Pos};
 use crate::settings::Keys;
@@ -34,10 +33,7 @@ impl State {
             return Ok(());
         }
         let finder = snapshot.finder();
-        if blocks
-            .iter()
-            .any(|&p| finder.find(p, Search::All).is_some())
-        {
+        if blocks.iter().any(|&p| finder.lost_with(p).next().is_some()) {
             e.cancel();
         }
         Ok(())

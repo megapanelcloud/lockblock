@@ -2,12 +2,12 @@
 //! keys as numbers. Built once when the server starts, on `/lockblock reload` and after a data
 //! pack reload, then only read.
 
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 
 use soulshale_plugin::{Key, Result, block_type, raw, tag_entries};
 
 use crate::config::Values;
-use crate::logic::states::{Class, Info, MAX_TYPES, StateTable, split_state};
+use crate::logic::states::{Class, Info, MAX_TYPES, StateTable, family, split_state};
 
 /// The keys and states the handlers compare with.
 #[derive(Clone, Copy, Debug)]
@@ -78,6 +78,7 @@ impl Settings {
         let mut table = Builder {
             states: StateTable::default(),
             seen: HashSet::new(),
+            types: HashMap::new(),
             warn,
         };
         // The first class a block is listed under counts, in BlockLocker's order.
@@ -183,6 +184,8 @@ fn is_one_of(state: u32, (first, count): (u32, u32)) -> bool {
 struct Builder<'w, W> {
     states: StateTable,
     seen: HashSet<String>,
+    /// The number of each type or family of blocks.
+    types: HashMap<String, usize>,
     warn: &'w mut W,
 }
 
@@ -213,7 +216,8 @@ impl<W: FnMut(String)> Builder<'_, W> {
             return;
         };
         // 0 is the type of states without facts.
-        let index = self.seen.len() + 1;
+        let next = self.types.len() + 1;
+        let index = *self.types.entry(family(block).to_owned()).or_insert(next);
         if index >= MAX_TYPES {
             (self.warn)(format!("too many protectable blocks, {block} is left out"));
             return;

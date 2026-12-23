@@ -38,6 +38,9 @@ impl State {
         }
         crate::view!(self, ctx, e.world() => settings, view);
         let at: Pos = e.pos().into();
+        if self.keeps_shelf_row(&view, e, at)? {
+            return Ok(());
+        }
         let Some(mut protection) = view.finder().find(at, Search::All) else {
             if self.place_sign(&view, e, Kind::Private)? {
                 e.cancel();
@@ -80,6 +83,30 @@ impl State {
         } else {
             denied(&click, &protection, e)
         }
+    }
+
+    /// Keeps a player from a shelf that would swap items with somebody else's shelf.
+    fn keeps_shelf_row(&self, view: &View<'_>, e: &mut InteractEvent<'_>, at: Pos) -> Result<bool> {
+        let info = view.settings.states.get(e.state());
+        if !info.chained() {
+            return Ok(false);
+        }
+        let Some(who) = Visitor::of(e.player(), view.world) else {
+            return Ok(false);
+        };
+        let values = &view.settings.values;
+        let Some(kept) = view
+            .finder()
+            .shelf_row(at, info)
+            .find(|p| !self.rules.access(p, &who, values.expiry_days).is_allowed())
+        else {
+            return Ok(false);
+        };
+        e.cancel();
+        if e.hand() != hand::OFF {
+            Msg::NoAccess.send(values, who.uuid, &[kept.owner_name()]);
+        }
+        Ok(true)
     }
 
     fn allowed(

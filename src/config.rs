@@ -2,13 +2,16 @@
 
 use std::collections::BTreeMap;
 
-use soulshale_plugin::Config;
+use soulshale_plugin::raw;
 
 use crate::logic::sign::Tags;
 use crate::messages::Msg;
 
 /// The `config.toml` a new server gets.
 pub const DEFAULTS: &str = include_str!("../config.toml");
+
+/// The newest `config-version` this build knows.
+const VERSION: u32 = 1;
 
 /// What can get at a protected block besides players.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -136,9 +139,13 @@ pub trait Source {
     fn toml(&self, key: &str) -> Option<String>;
 }
 
-impl Source for Config {
+/// The server's view of `config.toml`; empty when the file could not be read.
+#[derive(Debug)]
+pub struct ServerConfig;
+
+impl Source for ServerConfig {
     fn toml(&self, key: &str) -> Option<String> {
-        Config::toml(self, key).ok()
+        raw::data::config_toml(key).ok()
     }
 }
 
@@ -146,8 +153,11 @@ impl Values {
     /// Reads the settings; what is wrong goes to `warn` and gets its default.
     pub fn read(source: &impl Source, warn: &mut impl FnMut(String)) -> Values {
         let mut read = Reader { source, warn };
+        if read.number("config-version", u32::MAX) > VERSION {
+            (read.warn)("config-version is newer than this LockBlock".to_owned());
+        }
         let mut allow = Attacks::default();
-        for name in read.list("attacks.allow", &[]) {
+        for name in read.list("attacks.allow", Vec::new) {
             let name = name.to_lowercase();
             match Attack::ALL.into_iter().find(|a| a.name() == name) {
                 Some(attack) => allow = allow.with(attack),
@@ -155,12 +165,12 @@ impl Values {
             }
         }
         let tags = Tags {
-            private: read.words("signs.private", "[Private]"),
-            more_users: read.words("signs.more-users", "[More Users]"),
-            everyone: read.words("signs.everyone", "Everyone"),
-            redstone: read.words("signs.redstone", "Redstone"),
-            golem: read.words("signs.golem", "Golem"),
-            timer: read.words("signs.timer", "Timer"),
+            private: read.words("signs.private"),
+            more_users: read.words("signs.more-users"),
+            everyone: read.words("signs.everyone"),
+            redstone: read.words("signs.redstone"),
+            golem: read.words("signs.golem"),
+            timer: read.words("signs.timer"),
         };
         let mut messages = BTreeMap::new();
         for msg in Msg::ALL {
@@ -169,12 +179,9 @@ impl Values {
             }
         }
         Values {
-            containers: read.list("protect.containers", &["minecraft:chest"]),
-            doors: read.list("protect.doors", &["#minecraft:doors"]),
-            attachables: read.list(
-                "protect.attachables",
-                &["#minecraft:fence_gates", "#minecraft:trapdoors"],
-            ),
+            containers: read.blocks("protect.containers"),
+            doors: read.blocks("protect.doors"),
+            attachables: read.blocks("protect.attachables"),
             connect: read.bool("protect.connect-containers", false),
             chest_hint: read.bool("protect.chest-hint", true),
             close_after: read.number("doors.close-after-seconds", 3600),
@@ -192,8 +199,7 @@ struct Reader<'a, S, W> {
 }
 
 impl<S: Source, W: FnMut(String)> Reader<'_, S, W> {
-    fn list(&mut self, key: &str, default: &[&str]) -> Vec<String> {
-        let default = || default.iter().map(|&s| s.to_owned()).collect();
+    fn list(&mut self, key: &str, default: impl Fn() -> Vec<String>) -> Vec<String> {
         let Some(text) = self.source.toml(key) else {
             return default();
         };
@@ -203,13 +209,18 @@ impl<S: Source, W: FnMut(String)> Reader<'_, S, W> {
         })
     }
 
+    /// A list of blocks. Without one, the blocks of the shipped config stay protected.
+    fn blocks(&mut self, key: &str) -> Vec<String> {
+        self.list(key, || shipped(key))
+    }
+
     /// A list that needs at least one word.
-    fn words(&mut self, key: &str, default: &str) -> Vec<String> {
-        let mut words = self.list(key, &[default]);
+    fn words(&mut self, key: &str) -> Vec<String> {
+        let mut words = self.list(key, || shipped(key));
         words.retain(|w| !w.trim().is_empty());
         if words.is_empty() {
             (self.warn)(format!("{key} needs at least one word"));
-            words.push(default.to_owned());
+            words = shipped(key);
         }
         words
     }
@@ -247,6 +258,31 @@ impl<S: Source, W: FnMut(String)> Reader<'_, S, W> {
         };
         u32::try_from(value.clamp(0, i64::from(max))).unwrap_or(0)
     }
+}
+
+/// The list a key of the shipped config holds: a missing or broken setting must not protect
+/// less than a new server does.
+fn shipped(key: &str) -> Vec<String> {
+    let (section, name) = key.split_once('.').unwrap_or(("", key));
+    let header = format!("[{section}]");
+    let start = format!("{name} = [");
+    let mut lines = DEFAULTS
+        .lines()
+        .skip_while(|line| *line != header)
+        .skip_while(|line| !line.starts_with(&start));
+    let Some(first) = lines.next() else {
+        return Vec::new();
+    };
+    let mut array = first[start.len() - 1..].to_owned();
+    if !array.ends_with(']') {
+        for line in lines {
+            array.push_str(line.trim());
+            if line == "]" {
+                break;
+            }
+        }
+    }
+    parse_strings(&array).unwrap_or_default()
 }
 
 /// The texts of a TOML array of strings.
@@ -361,7 +397,17 @@ mod tests {
     fn an_empty_config_has_sane_defaults() {
         let (values, warnings) = read(&[]);
         assert!(warnings.is_empty());
-        assert_eq!(values.tags.private, ["[Private]"]);
+        assert_eq!(values.tags.private[0], "[Private]");
+        assert!(values.tags.private.contains(&"[Privat]".to_owned()));
+        for block in [
+            "minecraft:barrel",
+            "minecraft:trapped_chest",
+            "#minecraft:shulker_boxes",
+        ] {
+            assert!(values.containers.contains(&block.to_owned()), "{block}");
+        }
+        assert_eq!(values.doors, ["#minecraft:doors"]);
+        assert_eq!(values.attachables.len(), 2);
         assert!(!values.connect && values.chest_hint);
         assert_eq!((values.close_after, values.expiry_days), (0, 0));
         assert_eq!(values.allow, Attacks::default());
@@ -383,7 +429,7 @@ mod tests {
         assert!(!values.allow.allows(Attack::Ghast));
         assert_eq!((values.close_after, values.expiry_days), (0, 30));
         assert!(values.connect && values.chest_hint);
-        assert_eq!(values.tags.golem, ["Golem"]);
+        assert_eq!(values.tags.golem[0], "Golem");
         assert_eq!(values.messages[&Msg::NoAccess], "<red>No, {owner}");
         assert_eq!(values.messages[&Msg::Expired], "");
         assert_eq!(warnings.len(), 3, "{warnings:?}");

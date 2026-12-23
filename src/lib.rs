@@ -44,8 +44,13 @@ impl ConcurrentPlugin for LockBlock {
         for (node, default) in permissions::ALL {
             load.permission(node, default)?;
         }
-        let config = load.config(config::DEFAULTS)?;
-        let state = Arc::new(State::new(config, load.event_kind("lockblock:protect")?));
+        // A plugin that does not load protects nothing: a broken file means the defaults.
+        if let Err(e) = load.config(config::DEFAULTS) {
+            soulshale_plugin::error!(
+                "config.toml: {e}; the default settings are used until /lockblock reload"
+            );
+        }
+        let state = Arc::new(State::new(load.event_kind("lockblock:protect")?));
 
         // Players. Region plugins decide first, so that nobody creates a protection where
         // they may not build.
@@ -125,6 +130,20 @@ impl ConcurrentPlugin for LockBlock {
                     .nested()
                     .handle(|p, ctx, e| p.0.on_move_item(ctx, e))?,
                 &[Attack::Hopper],
+            ),
+            (
+                load.on::<event::BlockDispense>()
+                    .ignore_cancelled()
+                    .nested()
+                    .handle(|p, ctx, e| p.0.on_dispense(ctx, e))?,
+                &[Attack::Redstone],
+            ),
+            (
+                load.on::<event::CrafterCraft>()
+                    .ignore_cancelled()
+                    .nested()
+                    .handle(|p, ctx, e| p.0.on_craft(ctx, e))?,
+                &[Attack::Redstone],
             ),
             (
                 load.on::<event::BlockPhysics>()

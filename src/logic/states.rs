@@ -45,6 +45,7 @@ const HINGE_RIGHT: u32 = 1 << 15;
 const LECTERN: u32 = 1 << 16;
 const HAS_BOOK: u32 = 1 << 17;
 const POWERED: u32 = 1 << 18;
+const CHAINED: u32 = 1 << 19;
 const TYPE: u32 = 20;
 
 /// The most block types one table can tell apart.
@@ -68,7 +69,7 @@ impl Info {
     ) -> Option<Info> {
         let (mut facing, mut face, mut kind) = (None, None, None);
         let (mut half, mut hinge, mut open) = (None, None, None);
-        let (mut gate, mut has_book, mut powered) = (false, false, false);
+        let (mut gate, mut has_book, mut powered, mut chained) = (false, false, false, false);
         for (name, value) in properties {
             match name {
                 "facing" => facing = Dir::from_name(value),
@@ -80,6 +81,8 @@ impl Info {
                 "in_wall" => gate = true,
                 "has_book" => has_book = value == "true",
                 "powered" => powered = value == "true",
+                // Shelves that redstone connects.
+                "side_chain" => chained = value != "unconnected",
                 _ => {}
             }
         }
@@ -95,6 +98,7 @@ impl Info {
                     (Some("right"), Some(f)) => Some(f.clockwise().opposite()),
                     _ => None,
                 };
+                bits |= if chained { CHAINED } else { 0 };
                 if block == "minecraft:lectern" {
                     bits |= LECTERN | if has_book { HAS_BOOK } else { 0 };
                 }
@@ -184,6 +188,11 @@ impl Info {
         self.0 & POWERED != 0
     }
 
+    /// Whether a shelf is connected to the shelves beside it.
+    pub const fn chained(self) -> bool {
+        self.0 & CHAINED != 0
+    }
+
     /// Whether a door's hinge is on its right side.
     pub const fn hinge_right(self) -> bool {
         self.0 & HINGE_RIGHT != 0
@@ -268,6 +277,15 @@ pub fn split_state(text: &str) -> (&str, impl Iterator<Item = (&str, &str)>) {
     (block, properties)
 }
 
+/// Blocks that count as one type although they are several: copper chests and copper doors
+/// of every age, waxed or not. They connect to each other and keep changing while they age.
+pub fn family(block: &str) -> &str {
+    ["copper_chest", "copper_door"]
+        .into_iter()
+        .find(|family| block.ends_with(family))
+        .unwrap_or(block)
+}
+
 #[cfg(test)]
 pub(crate) mod tests {
     use super::*;
@@ -291,6 +309,22 @@ pub(crate) mod tests {
         );
         assert!(left.same_type(right));
         assert!(!left.openable());
+    }
+
+    #[test]
+    fn copper_of_every_age_is_one_type() {
+        for block in [
+            "minecraft:copper_chest",
+            "minecraft:waxed_oxidized_copper_chest",
+        ] {
+            assert_eq!(family(block), "copper_chest");
+        }
+        assert_eq!(family("minecraft:exposed_copper_door"), "copper_door");
+        assert_eq!(
+            family("minecraft:copper_trapdoor"),
+            "minecraft:copper_trapdoor"
+        );
+        assert_eq!(family("minecraft:chest"), "minecraft:chest");
     }
 
     #[test]
