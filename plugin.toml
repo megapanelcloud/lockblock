@@ -1,7 +1,7 @@
 # The package description the server reads before it loads the library.
 id = "lockblock"
 name = "LockBlock"
-version = "1.1.0"
+version = "1.2.0"
 description = "Protects chests, doors and other blocks with [Private] signs. A native port of BlockLocker (MIT, Rutger Kok and contributors)."
 # Plugin API version the plugin needs.
 api = "1.0"

@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.2.0
+
+For other plugins. Protection works as before; signs and settings stay as they are.
+
+### Added
+
+- The event `lockblock:owner`: whether a player owns the protection of a block.
+
+### Changed
+
+- `lockblock:check` also answers for players who are not on the server, by the UUID saved on a sign.
+- The README says that the ender dragon is only kept out from Soulshale 0.1.0-beta.39 on.
+
 ## 1.1.0
 
 Clearer messages and signs. Protection works as before; signs and settings stay as they are.

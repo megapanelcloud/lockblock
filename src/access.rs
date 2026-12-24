@@ -106,7 +106,14 @@ impl Rules {
         }
     }
 
-    /// Whether a line of a sign names the player.
+    /// Whether a player who is not on the server may use a protection. Only a UUID on a sign
+    /// counts: a name alone cannot be told apart from somebody else's.
+    pub fn lets_absent(&self, protection: &Protection, uuid: u128, expiry_days: u32) -> bool {
+        protection.owner().is_none()
+            || protection.profiles().any(|p| counts_absent(p, uuid))
+            || self.is_expired(protection, expiry_days)
+    }
+
     /// Whether the owner stayed away so long that the protection keeps nobody out. Until the
     /// owner's last login is read, it does not.
     pub fn is_expired(&self, protection: &Protection, days: u32) -> bool {
@@ -211,6 +218,15 @@ impl Rules {
     }
 }
 
+/// Whether a line of a sign means a player who is not on the server.
+pub fn counts_absent(profile: &Profile, player: u128) -> bool {
+    match profile {
+        Profile::Player { uuid, .. } => *uuid == Some(player),
+        Profile::Everyone => true,
+        _ => false,
+    }
+}
+
 /// Whether a line with a name (and, once known, a UUID) means a player.
 fn is_player(name: &str, uuid: Option<u128>, player: Uuid, player_name: &str) -> bool {
     match uuid {
@@ -257,6 +273,16 @@ mod tests {
         assert!(!is_player("", None, alex, ""));
         assert!(is_player("OldName", Some(7), alex, "Alex"));
         assert!(!is_player("Alex", Some(8), alex, "Alex"));
+    }
+
+    #[test]
+    fn only_a_uuid_counts_for_somebody_away() {
+        assert!(counts_absent(&Profile::player("Alex", Some(7)), 7));
+        assert!(!counts_absent(&Profile::player("Alex", Some(8)), 7));
+        assert!(!counts_absent(&Profile::player("Alex", None), 7));
+        assert!(counts_absent(&Profile::Everyone, 7));
+        assert!(!counts_absent(&Profile::Group("builders".to_owned()), 7));
+        assert!(!counts_absent(&Profile::Redstone, 7));
     }
 
     #[test]

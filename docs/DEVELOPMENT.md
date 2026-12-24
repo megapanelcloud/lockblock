@@ -2,7 +2,7 @@
 
 ## Events
 
-LockBlock uses two events of the server's plugin event bus. Their data is plain UTF-8 text, so plugins in every
+LockBlock uses three events of the server's plugin event bus. Their data is plain UTF-8 text, so plugins in every
 language can use them without a library.
 
 ### `lockblock:protect`
@@ -25,7 +25,9 @@ load.on_custom("lockblock:protect")?
 
 ### `lockblock:check`
 
-Fire it to ask whether a player may use a block. LockBlock cancels it when not.
+Fire it to ask whether a player may use a block. LockBlock cancels it when not. It also answers for players who
+are not on the server: for them only a UUID saved on a sign, `[Everyone]` or an expired protection counts.
+A sign learns the UUID of a name while that player is online and the sign is used.
 
 Data: `<player's UUID or -> <x> <y> <z> <world>`. With `-` in place of the UUID it asks whether the block is
 protected at all.
@@ -37,6 +39,18 @@ let refused = ctx.fire(kind, format!("{uuid} {x} {y} {z} minecraft:overworld").a
 ```
 
 Fire it from a callback that owns the block. When LockBlock cannot read the block, the answer is no.
+
+### `lockblock:owner`
+
+Fire it to ask whether a player owns the protection of a block. **LockBlock cancels it when they do**, so a
+server without the answer reads as no.
+
+Data: `<player's UUID> <x> <y> <z> <world>`, fired like `lockblock:check`.
+
+The owner is the first name of the `[Private]` sign on the block itself (or on the other half of a double
+chest). With `connect-containers`, a sign on a connected container does not make its owner the owner of this
+one. Members on further lines and the bypass permission do not count. For a player who is not on the server only
+a saved UUID counts.
 
 ## How it works
 
@@ -52,7 +66,7 @@ Fire it from a callback that owns the block. When LockBlock cannot read the bloc
 | `events/interact`, `events/place_sign`, `events/sign_change`, `events/building` | What players do |
 | `events/environment`, `events/piston`, `events/machines` | What everything else does |
 | `events/doors` | Opens, closes and times doors |
-| `events/check` | The event `lockblock:check` |
+| `events/check` | The events `lockblock:check` and `lockblock:owner` |
 | `feedback` | Messages, sounds and sparks for a player |
 | `commands/` | `/lockblock` |
 | `storage` | What is saved: the data on signs and each player's count of protections |

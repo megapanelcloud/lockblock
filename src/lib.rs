@@ -179,6 +179,10 @@ impl ConcurrentPlugin for LockBlock {
             .ignore_cancelled()
             .nested()
             .handle(|p, ctx, e| p.0.on_check(ctx, e))?;
+        load.on_custom("lockblock:owner")?
+            .ignore_cancelled()
+            .nested()
+            .handle(|p, ctx, e| p.0.on_owner(ctx, e))?;
         // Data packs change block tags.
         load.on::<event::ResourcesReloaded>()
             .handle(|p, _, _| p.0.apply())?;
