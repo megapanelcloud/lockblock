@@ -1,9 +1,9 @@
 {
-  "lockblock.no_access": "このブロックは %s によって保護されているためアクセスできません。",
+  "lockblock.no_access": "ロックされています。持ち主は %s です。看板に追加してもらってください。",
   "lockblock.is_claimed_by": "このブロックはすでに %s によって保護されています。",
   "lockblock.bypassed": "あなたは%sの保護をバイパスしました。",
   "lockblock.expired": "このブロックの保護は、所有者が非アクティブであるために期限切れになりました。",
-  "lockblock.claimed_container": "このブロックを保護しました。誰もこれにアクセスすることはできません。",
+  "lockblock.claimed_container": "保護しました。使えるのはあなただけです。他の人を追加するには看板を右クリックしてください。",
   "lockblock.claimed_manually": "保護を作成しました。看板に載っているプレイヤーのみがアクセスできます。",
   "lockblock.chest_hint": "このチェストに看板を設置することで保護することができます！",
   "lockblock.cannot_change_sign": "他人の保護されたブロックの看板は編集できません。",

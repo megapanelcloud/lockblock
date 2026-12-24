@@ -9,9 +9,12 @@ use soulshale_plugin::{Uuid, WorldHandle};
 use crate::access::Access;
 use crate::logic::pos::Pos;
 use crate::logic::states::Class;
+use crate::messages::Msg;
 
 /// The time between two chest hints.
 const HINT_PAUSE: Duration = Duration::from_secs(120);
+/// The time before the same notice is shown again.
+const NOTICE_PAUSE: Duration = Duration::from_secs(2);
 
 /// The last protection a player used or tried to use.
 #[derive(Clone, Debug)]
@@ -33,6 +36,7 @@ struct Entry {
     last: Option<Last>,
     selected: Option<(WorldHandle, Pos)>,
     hinted: Option<Instant>,
+    told: Option<(Msg, String, Instant)>,
 }
 
 /// The players who are online and did something.
@@ -89,6 +93,21 @@ impl Players {
             .map(|(_, sign)| sign)
     }
 
+    /// Whether a notice is not the one the player has just read.
+    pub fn is_news(&self, player: Uuid, msg: Msg, args: &[&str]) -> bool {
+        let now = Instant::now();
+        let about = args.join(" ");
+        self.change(player, |e| {
+            let repeated = e.told.as_ref().is_some_and(|(last, of, at)| {
+                *last == msg && *of == about && now - *at < NOTICE_PAUSE
+            });
+            if !repeated {
+                e.told = Some((msg, about, now));
+            }
+            !repeated
+        })
+    }
+
     /// Whether to show a chest hint now.
     pub fn wants_hint(&self, player: Uuid) -> bool {
         let now = Instant::now();
@@ -118,6 +137,16 @@ mod tests {
         assert_eq!(players.created(alex), 3);
         players.forget(alex);
         assert!(players.lock().is_empty());
+    }
+
+    #[test]
+    fn a_notice_is_not_repeated_right_away() {
+        let players = Players::default();
+        let alex = Uuid::from_u128(1);
+        assert!(players.is_news(alex, Msg::NoAccess, &["Kim"]));
+        assert!(!players.is_news(alex, Msg::NoAccess, &["Kim"]));
+        assert!(players.is_news(alex, Msg::NoAccess, &["Sam"]));
+        assert!(players.is_news(alex, Msg::Expired, &[]));
     }
 
     #[test]

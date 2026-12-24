@@ -258,6 +258,24 @@ impl Sign {
     }
 }
 
+/// The changes that make the writing on the front white and glowing; `None` when the sign's
+/// text already has a dye or glows.
+pub fn dark_text(tree: &Compound) -> Option<Compound> {
+    let front = tree.get(FRONT).and_then(Nbt::as_compound);
+    let dyed = front
+        .and_then(|side| side.get("color"))
+        .and_then(Nbt::as_str)
+        .is_some_and(|color| color != "black");
+    let glows = front
+        .and_then(|side| side.get("has_glowing_text"))
+        .and_then(Nbt::as_i64)
+        .is_some_and(|glow| glow != 0);
+    let light = Compound::new()
+        .with("color", Nbt::String("white".to_owned()))
+        .with("has_glowing_text", Nbt::Byte(1));
+    (!dyed && !glows).then(|| Compound::new().with(FRONT, Nbt::Compound(light)))
+}
+
 #[cfg(test)]
 pub(crate) mod tests {
     use super::*;
@@ -423,6 +441,20 @@ pub(crate) mod tests {
         assert_eq!(messages(&changes, true)[0], styled);
         let data = changes.get(DATA).and_then(Nbt::as_compound).unwrap();
         assert_eq!(data.get("other:key"), Some(&Nbt::Int(4)));
+    }
+
+    #[test]
+    fn only_plain_writing_is_lightened() {
+        let plain = plain_sign(["[Private]", "Alex", "", ""], EMPTY);
+        assert!(dark_text(&plain).is_some());
+        for (key, value) in [
+            ("color", Nbt::String("red".into())),
+            ("has_glowing_text", Nbt::Byte(1)),
+        ] {
+            let front = Compound::new().with(key, value);
+            let tree = Compound::new().with(FRONT, Nbt::Compound(front));
+            assert_eq!(dark_text(&tree), None, "{key}");
+        }
     }
 
     #[test]

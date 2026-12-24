@@ -131,6 +131,14 @@ pub struct Values {
     pub tags: Tags,
     /// Messages that replace the translated ones.
     pub messages: BTreeMap<Msg, String>,
+    /// Whether protecting and refusals make a sound.
+    pub sounds: bool,
+    /// Whether a new protection sparkles.
+    pub particles: bool,
+    /// Whether refusals and other notices show above the hotbar instead of in chat.
+    pub action_bar: bool,
+    /// Whether new signs of dark wood get light writing.
+    pub light_text: bool,
 }
 
 /// Where values come from: the server's view of `config.toml`, or a table in tests.
@@ -189,6 +197,10 @@ impl Values {
             allow,
             tags,
             messages,
+            sounds: read.bool("feedback.sounds", true),
+            particles: read.bool("feedback.particles", true),
+            action_bar: read.bool("feedback.action-bar", true),
+            light_text: read.bool("signs.light-text-on-dark-wood", true),
         }
     }
 }
@@ -409,6 +421,7 @@ mod tests {
         assert_eq!(values.doors, ["#minecraft:doors"]);
         assert_eq!(values.attachables.len(), 2);
         assert!(!values.connect && values.chest_hint);
+        assert!(values.sounds && values.particles && values.action_bar && values.light_text);
         assert_eq!((values.close_after, values.expiry_days), (0, 0));
         assert_eq!(values.allow, Attacks::default());
     }

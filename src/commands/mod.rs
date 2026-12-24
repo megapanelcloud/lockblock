@@ -1,5 +1,6 @@
 //! `/lockblock` and its short form `/lb`.
 
+mod help;
 mod info;
 mod set;
 
@@ -35,10 +36,11 @@ fn tree(name: &str) -> Tree {
             max: None,
         },
     )
-    .suggests(|_, _, _| Ok(["2", "3", "4"].map(str::to_owned).to_vec()));
+    .suggests(|_, _, _| Ok(["2", "3", "4"].map(str::to_owned).to_vec()))
+    .executes(|p: &LockBlock, _, inv| p.0.set_usage(inv));
     Command::literal(name)
-        .executes(|_, _, inv| help(inv))
-        .then(Command::literal("help").executes(|_, _, inv| help(inv)))
+        .executes(|p: &LockBlock, _, inv| p.0.help(inv))
+        .then(Command::literal("help").executes(|p: &LockBlock, _, inv| p.0.help(inv)))
         .then(
             Command::literal("info")
                 .requires(node::INFO)
@@ -47,6 +49,7 @@ fn tree(name: &str) -> Tree {
         .then(
             Command::literal("set")
                 .requires(node::EDIT)
+                .executes(|p: &LockBlock, _, inv| p.0.set_usage(inv))
                 .then(line.then(set)),
         )
         .then(
@@ -56,36 +59,13 @@ fn tree(name: &str) -> Tree {
         )
 }
 
-fn help(inv: &Invocation<'_>) -> Result<i32> {
-    let mut lines = vec![format!("LockBlock {}", env!("CARGO_PKG_VERSION"))];
-    let sender = match inv.sender() {
-        Sender::Player(uuid) => Some(Player::new(uuid)),
-        _ => None,
-    };
-    for (usage, about, node) in [
-        ("info", "whose block you look at", node::INFO),
-        (
-            "set <2-4> <text>",
-            "changes a line of the sign you look at or clicked last",
-            node::EDIT,
-        ),
-        ("reload", "reads config.toml again", node::RELOAD),
-    ] {
-        if sender.is_none_or(|p| p.has_permission(node).unwrap_or(false)) {
-            lines.push(format!("/lockblock {usage}: {about}"));
-        }
-    }
-    inv.reply(&Text::plain(lines.join("\n")))?;
-    Ok(1)
-}
-
 /// Replies with a message; consoles read English.
 fn reply(inv: &Invocation<'_>, settings: &Settings, msg: Msg, args: &[&str]) -> Result<()> {
     let player = match inv.sender() {
         Sender::Player(uuid) => uuid,
         _ => return inv.reply(&Text::plain(msg.english(args))),
     };
-    match msg.text(&settings.values, Some(player), args) {
+    match msg.text(&settings.values, Some(player), args, true) {
         Some(text) => inv.reply(&text),
         None => Ok(()),
     }
@@ -121,6 +101,13 @@ fn direction(yaw: f32, pitch: f32) -> Vec3 {
 }
 
 impl State {
+    fn set_usage(&self, inv: &Invocation<'_>) -> Result<i32> {
+        if let Some(settings) = self.settings() {
+            reply(inv, &settings, Msg::SetUsage, &[])?;
+        }
+        Ok(0)
+    }
+
     fn reload_command(&self, inv: &Invocation<'_>) -> Result<i32> {
         let result = self.reload();
         let Some(settings) = self.settings() else {

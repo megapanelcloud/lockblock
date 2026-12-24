@@ -4,7 +4,7 @@
 use soulshale_plugin::{Ctx, DataHolder, Error, Result, Uuid, raw};
 
 use crate::logic::pos::Pos;
-use crate::logic::sign::Sign;
+use crate::logic::sign::{Sign, dark_text};
 use crate::state::State;
 use crate::world::View;
 
@@ -24,6 +24,21 @@ impl View<'_> {
             sign.pos.into(),
             &changes.to_bytes(),
         )
+    }
+
+    /// Makes the writing on a new sign of dark wood white and glowing, unless a player has
+    /// dyed it or made it glow.
+    pub fn light_up(&self, at: Pos) -> Result<()> {
+        let dark = self
+            .state(at)
+            .is_some_and(|s| self.settings.is_dark_sign(s));
+        if !self.settings.values.light_text || !dark {
+            return Ok(());
+        }
+        let Some(changes) = self.block_entity(at).and_then(|tree| dark_text(&tree)) else {
+            return Ok(());
+        };
+        raw::blocks::merge_entity_nbt_bytes(self.ctx, self.world, at.into(), &changes.to_bytes())
     }
 
     /// Removes the saved data of a sign that protects nothing any more.

@@ -87,6 +87,19 @@ redstone = ["Redstone", "Rudit", "Vöröskő", "レッドストーン", "Kızıl
 golem = ["Golem", "Golems", "铜傀儡", "傀儡", "銅人", "銅魔像"]
 timer = ["Timer", "Časovač", "Időzítő", "タイマー", "Licznik", "Zamanlayıcı", "Thời gian", "定时", "計時"]
 
+# New protection signs of dark oak, mangrove, crimson and warped wood get white, glowing
+# writing, as black is hard to read there. Signs that already stand stay as they are.
+light-text-on-dark-wood = true
+
+[feedback]
+# A short sound when a player protects a block or is kept out.
+sounds = true
+# A few sparks on a new protection sign, seen by the player who made it.
+particles = true
+# true: refusals and other notices about a click show above the hotbar. false: in chat.
+# The same notice is not repeated within 2 seconds either way.
+action-bar = true
+
 [messages]
 # Players read the messages in the language of their own client (17 languages come with the
 # plugin). A text here replaces one message for everybody. It is MiniMessage markup

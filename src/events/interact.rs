@@ -81,7 +81,7 @@ impl State {
         if access.is_allowed() {
             self.allowed(&click, &protection, e)
         } else {
-            denied(&click, &protection, e)
+            self.denied(&click, &protection, e)
         }
     }
 
@@ -104,7 +104,7 @@ impl State {
         };
         e.cancel();
         if e.hand() != hand::OFF {
-            Msg::NoAccess.send(values, who.uuid, &[kept.owner_name()]);
+            self.tell(values, who.uuid, Msg::NoAccess, &[kept.owner_name()]);
         }
         Ok(true)
     }
@@ -120,10 +120,10 @@ impl State {
         let clicked_sign = click.info.class() == Class::Sign;
         if !click.off_hand {
             match click.access {
-                Access::Expired => Msg::Expired.send(values, who.uuid, &[]),
+                Access::Expired => self.tell(values, who.uuid, Msg::Expired, &[]),
                 // Everybody may read a lectern.
                 Access::Bypassed if !clicked_sign && !click.info.has_book() => {
-                    Msg::Bypassed.send(values, who.uuid, &[protection.owner_name()]);
+                    self.tell(values, who.uuid, Msg::Bypassed, &[protection.owner_name()]);
                 }
                 _ => {}
             }
@@ -175,6 +175,35 @@ impl State {
         self.close_later(view, protection)
     }
 
+    /// Keeps a player out.
+    fn denied(
+        &self,
+        click: &Click<'_>,
+        protection: &Protection,
+        e: &mut InteractEvent<'_>,
+    ) -> Result<()> {
+        if click.info.lectern() {
+            // Everybody may read; the events of the lectern keep the book on it.
+            let item = e.item();
+            let is_book =
+                !item.is_empty() && click.view.settings.keys.books.contains(&item.kind()?);
+            if click.info.has_book() || !is_book {
+                return Ok(());
+            }
+        }
+        e.cancel();
+        if !click.off_hand {
+            let message = if click.info.class() == Class::Sign {
+                Msg::IsClaimedBy
+            } else {
+                Msg::NoAccess
+            };
+            let values = &click.view.settings.values;
+            self.tell(values, click.who.uuid, message, &[protection.owner_name()]);
+        }
+        Ok(())
+    }
+
     /// A player takes a book from a lectern or puts one on it. Reading is free.
     pub fn on_lectern(&self, ctx: &Ctx<'_>, e: &mut LecternEvent<'_>) -> Result<()> {
         let world = world_of(e.player())?;
@@ -189,40 +218,16 @@ impl State {
         match self.rules.access(&protection, &who, values.expiry_days) {
             Access::Denied => {
                 e.cancel();
-                Msg::NoAccess.send(values, who.uuid, &[protection.owner_name()]);
+                self.tell(values, who.uuid, Msg::NoAccess, &[protection.owner_name()]);
             }
-            Access::Bypassed => Msg::Bypassed.send(values, who.uuid, &[protection.owner_name()]),
-            Access::Expired => Msg::Expired.send(values, who.uuid, &[]),
+            Access::Bypassed => {
+                self.tell(values, who.uuid, Msg::Bypassed, &[protection.owner_name()]);
+            }
+            Access::Expired => self.tell(values, who.uuid, Msg::Expired, &[]),
             Access::Owner | Access::Allowed => {}
         }
         Ok(())
     }
-}
-
-/// Keeps a player out.
-fn denied(click: &Click<'_>, protection: &Protection, e: &mut InteractEvent<'_>) -> Result<()> {
-    if click.info.lectern() {
-        // Everybody may read; the events of the lectern keep the book on it.
-        let item = e.item();
-        let is_book = !item.is_empty() && click.view.settings.keys.books.contains(&item.kind()?);
-        if click.info.has_book() || !is_book {
-            return Ok(());
-        }
-    }
-    e.cancel();
-    if !click.off_hand {
-        let message = if click.info.class() == Class::Sign {
-            Msg::IsClaimedBy
-        } else {
-            Msg::NoAccess
-        };
-        message.send(
-            &click.view.settings.values,
-            click.who.uuid,
-            &[protection.owner_name()],
-        );
-    }
-    Ok(())
 }
 
 /// Whether a player looks at a block with something in a hand that sneaking would use.

@@ -24,7 +24,7 @@ impl State {
             return Ok(0);
         };
         let result = self.try_set_line(ctx, inv, &settings, uuid)?;
-        reply(inv, &settings, result, &[])?;
+        self.tell(&settings.values, uuid, result, &[]);
         Ok(i32::from(result == Msg::UpdatedSign))
     }
 

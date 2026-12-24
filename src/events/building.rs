@@ -55,13 +55,13 @@ impl State {
             return true;
         };
         if who.can(node::ADMIN) {
-            Msg::Bypassed.send(values, who.uuid, &[first.owner_name()]);
+            self.tell(values, who.uuid, Msg::Bypassed, &[first.owner_name()]);
         } else if let Some(kept) = others.find(|p| !self.rules.is_expired(p, values.expiry_days)) {
             e.cancel();
-            Msg::NoAccess.send(values, who.uuid, &[kept.owner_name()]);
+            self.tell(values, who.uuid, Msg::NoAccess, &[kept.owner_name()]);
             return false;
         } else {
-            Msg::Expired.send(values, who.uuid, &[]);
+            self.tell(values, who.uuid, Msg::Expired, &[]);
         }
         true
     }
@@ -118,10 +118,10 @@ impl State {
         let values = &settings.values;
         if let Some(protection) = self.joins_someone_elses(&view, at, e.state(), &who) {
             if who.can(node::ADMIN) {
-                Msg::Bypassed.send(values, who.uuid, &[protection.owner_name()]);
+                self.tell(values, who.uuid, Msg::Bypassed, &[protection.owner_name()]);
             } else {
                 e.cancel();
-                Msg::NoAccess.send(values, who.uuid, &[protection.owner_name()]);
+                self.tell(values, who.uuid, Msg::NoAccess, &[protection.owner_name()]);
             }
             return Ok(());
         }
@@ -132,7 +132,7 @@ impl State {
             && State::may_build(&who, at)
             && view.finder().find(at, Search::Main).is_none()
         {
-            Msg::ChestHint.send(values, who.uuid, &[]);
+            self.tell(values, who.uuid, Msg::ChestHint, &[]);
         }
         Ok(())
     }

@@ -47,15 +47,20 @@ impl State {
         let before = match outcome {
             Outcome::Keep(note) => {
                 if let Some(note) = note {
-                    note.send(values, who.uuid, &[&who.name]);
+                    self.tell(values, who.uuid, note, &[&who.name]);
                 }
                 change.write(e);
-                Before::Save
+                if change.makes_a_protection_side() {
+                    State::sparkle(values, who.uuid, at);
+                    Before::Light
+                } else {
+                    Before::Save
+                }
             }
             Outcome::Refuse { note, remove } => {
                 e.cancel();
                 if let Some(note) = note {
-                    note.send(values, who.uuid, &[]);
+                    self.tell(values, who.uuid, note, &[]);
                 }
                 if !remove {
                     return Ok(());
@@ -161,9 +166,12 @@ impl State {
         scheduler::run_on(Owner::of_block(world, at.into()), 1, move |ctx| {
             crate::view!(state, ctx, world => settings, view);
             match what {
-                Before::Save => {
+                Before::Save | Before::Light => {
                     if let Some(mut protection) = view.finder().find(at, Search::All) {
                         state.update_signs(&view, &mut protection);
+                        if matches!(what, Before::Light) {
+                            view.light_up(at)?;
+                        }
                     }
                 }
                 Before::Clear => view.forget_sign(at)?,
@@ -198,6 +206,8 @@ pub fn destroy_sign(view: &View<'_>, at: Pos, player: Uuid) -> Result<()> {
 enum Before {
     /// Names and UUIDs are saved.
     Save,
+    /// The same, for a new protection sign: its writing is made readable.
+    Light,
     /// The saved names are removed.
     Clear,
     /// The sign breaks.
@@ -262,6 +272,11 @@ impl Change {
             sent: lines.clone(),
             lines,
         }
+    }
+
+    /// Whether the front of a sign becomes part of a protection.
+    fn makes_a_protection_side(&self) -> bool {
+        self.front && self.old.is_none() && self.new.is_some()
     }
 
     /// Writes the lines back when the plugin changed them.

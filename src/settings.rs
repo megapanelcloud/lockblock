@@ -68,6 +68,8 @@ pub struct Settings {
     pub states: StateTable,
     /// The sign items.
     pub signs: Vec<SignItem>,
+    /// The states of signs of dark wood: first state and number of each block type.
+    pub dark_signs: Vec<(u32, u32)>,
     /// Numbers of names.
     pub keys: Keys,
     /// How many block types can be protected.
@@ -109,15 +111,36 @@ impl Settings {
             values,
             states,
             signs,
+            dark_signs: dark_signs()?,
             keys: Keys::look_up()?,
             protectable,
         })
+    }
+
+    /// Whether a state is a sign of dark wood, where black writing is hard to read.
+    pub fn is_dark_sign(&self, state: u32) -> bool {
+        self.dark_signs.iter().any(|&range| is_one_of(state, range))
     }
 
     /// The sign an item places.
     pub fn sign_item(&self, item: Key) -> Option<&SignItem> {
         self.signs.iter().find(|s| s.item == item)
     }
+}
+
+/// The woods on which the game's black writing is hard to read.
+const DARK_WOODS: [&str; 4] = ["dark_oak", "mangrove", "crimson", "warped"];
+
+/// The block types of standing and wall signs of dark wood.
+fn dark_signs() -> Result<Vec<(u32, u32)>> {
+    DARK_WOODS
+        .iter()
+        .flat_map(|wood| ["sign", "wall_sign"].map(|kind| format!("minecraft:{wood}_{kind}")))
+        .map(|name| {
+            let sign = block_type(Key::of(&name)?)?;
+            Ok((sign.first_state, sign.state_count))
+        })
+        .collect()
 }
 
 impl Keys {

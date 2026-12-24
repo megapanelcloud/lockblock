@@ -74,7 +74,7 @@ impl State {
             .joined_by_sign_on(holder)
             .any(|other| !self.rules.is_owner(&other, &who))
         {
-            Msg::CannotChangeSign.send(&view.settings.values, who.uuid, &[]);
+            self.tell(&view.settings.values, who.uuid, Msg::CannotChangeSign, &[]);
             return Ok(false);
         }
         if !State::may_build(&who, at) || !self.announce(view.ctx, &who, block)? {
@@ -95,9 +95,14 @@ impl State {
             stack.set_count(stack.count()?.saturating_sub(1))?;
             entity.set_slot(slot, &stack)?;
         }
+        let values = &view.settings.values;
+        if let Err(e) = view.light_up(at) {
+            soulshale_plugin::warn!("cannot colour the sign at {at:?}: {e}");
+        }
+        State::sparkle(values, who.uuid, at);
         if kind == Kind::Private {
             self.count_created(view.ctx, who.uuid)?;
-            Msg::ClaimedContainer.send(&view.settings.values, who.uuid, &[&who.name]);
+            self.tell(values, who.uuid, Msg::ClaimedContainer, &[&who.name]);
         }
         Ok(true)
     }

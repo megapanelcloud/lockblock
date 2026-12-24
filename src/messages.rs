@@ -1,7 +1,7 @@
 //! What players read: translated by the server for each player's client, or the texts of the
-//! `[messages]` table.
+//! `[messages]` table. The translated ones share one look.
 
-use soulshale_plugin::{Color, Component, Player, Result, Text, Uuid, services};
+use soulshale_plugin::{Color, Component, Text, TextColor, Uuid, services};
 
 use crate::config::Values;
 
@@ -35,21 +35,27 @@ macro_rules! messages {
 }
 
 const ERROR: Color = Color::rgb(0xff_55_55);
-const INFO: Color = Color::rgb(0xff_aa_00);
+const SUCCESS: Color = Color::rgb(0x55_ff_55);
+const WARNING: Color = Color::rgb(0xff_aa_00);
+const INFO: Color = Color::rgb(0xaa_aa_aa);
+/// Names and other values inside a line.
+const VALUE: Color = Color::rgb(0xff_ff_ff);
+/// The plugin's name and its commands.
+pub const ACCENT: Color = Color::rgb(0xff_aa_00);
 
 messages! {
     /// Somebody else's block.
-    NoAccess = "no_access", ERROR, "You cannot use this block, it is protected by %s.";
+    NoAccess = "no_access", ERROR, "Locked: this belongs to %s. Ask them to add you to the sign.";
     /// Somebody else's sign.
-    IsClaimedBy = "is_claimed_by", INFO, "This block has been claimed by %s.";
+    IsClaimedBy = "is_claimed_by", ERROR, "This block has been claimed by %s.";
     /// An admin got past a protection.
-    Bypassed = "bypassed", INFO, "You have just bypassed a protection of %s.";
+    Bypassed = "bypassed", WARNING, "You have just bypassed a protection of %s.";
     /// The owner was away for too long.
-    Expired = "expired", INFO, "The protection of this block has expired due to inactivity of the owner.";
+    Expired = "expired", WARNING, "The protection of this block has expired due to inactivity of the owner.";
     /// Protected by a click with a sign.
-    ClaimedContainer = "claimed_container", INFO, "Claimed this container. Nobody else can access it.";
+    ClaimedContainer = "claimed_container", SUCCESS, "Protected. Only you can use it. Right-click the sign to let others in.";
     /// Protected by a sign written by hand.
-    ClaimedManually = "claimed_manually", INFO, "Created a claim. Only the people listed on the sign can access it.";
+    ClaimedManually = "claimed_manually", SUCCESS, "Created a claim. Only the people listed on the sign can access it.";
     /// How to protect a chest.
     ChestHint = "chest_hint", INFO, "Place a sign on this chest to protect it.";
     /// A sign at somebody else's protection.
@@ -57,7 +63,7 @@ messages! {
     /// A second main sign.
     AddMoreUsersSignInstead = "add_more_users_sign_instead", ERROR, "There can only be one [Private] sign on a protection. Add a [More Users] sign instead.";
     /// The permission is missing.
-    NoPermissionForClaim = "no_permission_for_claim", ERROR, "You don't have permission to claim a container, sorry.";
+    NoPermissionForClaim = "no_permission_for_claim", ERROR, "You don't have permission to protect this block.";
     /// The sign hangs on nothing protectable.
     NotNearby = "not_nearby", ERROR, "There is no protectable block nearby. (Shift-)right-click a container with a sign in your hand to protect it.";
     /// Another plugin protects this place.
@@ -73,9 +79,9 @@ messages! {
     /// A line that does not fit a sign.
     LineTooLong = "line_too_long", ERROR, "This text is too long for a line of a sign.";
     /// The command changed a sign.
-    UpdatedSign = "updated_sign", INFO, "Updated the sign!";
+    UpdatedSign = "updated_sign", SUCCESS, "Updated the sign!";
     /// The config was read again.
-    PluginReloaded = "plugin_reloaded", INFO, "Reloaded the configuration files!";
+    PluginReloaded = "plugin_reloaded", SUCCESS, "Reloaded the configuration files!";
     /// The config could not be read.
     ReloadFailed = "reload_failed", ERROR, "The configuration was not reloaded: %s";
     /// The command needs a player.
@@ -90,6 +96,34 @@ messages! {
     InfoUsers = "info_users", INFO, "Access: %s";
     /// `info`: when it closes.
     InfoTimer = "info_timer", INFO, "Closes after %s seconds";
+    /// A container, in `info`.
+    KindContainer = "kind_container", INFO, "container";
+    /// A door, in `info`.
+    KindDoor = "kind_door", INFO, "door";
+    /// A trapdoor or gate, in `info`.
+    KindAttachable = "kind_attachable", INFO, "trapdoor or gate";
+    /// The first line of the help.
+    HelpTitle = "help_title", INFO, "Version %s. Click a command to type it.";
+    /// The help: how to protect.
+    HelpProtect = "help_protect", INFO, "Protect a chest or door: click it with a sign.";
+    /// The help of `info`.
+    HelpInfo = "help_info", INFO, "who owns the block you look at";
+    /// The help of `set`.
+    HelpSet = "help_set", INFO, "changes a line of your sign";
+    /// The help of `reload`.
+    HelpReload = "help_reload", INFO, "reads config.toml again";
+    /// Shown over a command of the help.
+    HelpClick = "help_click", INFO, "Click to type this command";
+    /// `set` without a line or a text.
+    SetUsage = "set_usage", INFO, "Look at your sign and type /lockblock set <2-4> <text>.";
+}
+
+/// A chat line behind the plugin's name.
+pub fn prefixed(line: Component) -> Component {
+    Component::empty()
+        .append(Component::text("LockBlock").color(ACCENT))
+        .append(Component::text(" \u{bb} ").color(TextColor::DARK_GRAY))
+        .append(line)
 }
 
 impl Msg {
@@ -98,21 +132,53 @@ impl Msg {
         self.key().replace('_', "-")
     }
 
-    /// The text of this message for a player; `None` when the config turned it off. `args`
-    /// are the values of the translation, the first one is also `{owner}`.
-    pub fn text(self, values: &Values, player: Option<Uuid>, args: &[&str]) -> Option<Text> {
-        match values.messages.get(&self) {
-            Some(own) if own.is_empty() => None,
-            Some(own) => Some(Text::mini(&fill(own, args.first().copied(), |token| {
+    /// The text the config set for this message, `{owner}` filled in; `Some(None)` when it
+    /// turned the message off, `None` when the translation is used.
+    pub fn own(
+        self,
+        values: &Values,
+        player: Option<Uuid>,
+        owner: Option<&str>,
+    ) -> Option<Option<Text>> {
+        let own = values.messages.get(&self)?;
+        Some((!own.is_empty()).then(|| {
+            Text::mini(&fill(own, owner, |token| {
                 services::resolve_placeholders(player, token).ok()
-            }))),
-            None => Some(
-                Component::translatable(format!("lockblock.{}", self.key()))
-                    .args(args.iter().map(|&a| Component::text(a)))
-                    .color(self.color())
-                    .into(),
-            ),
+            }))
+        }))
+    }
+
+    /// The translated line; its values stand out.
+    pub fn component(self, args: impl IntoIterator<Item = Component>) -> Component {
+        Component::translatable(format!("lockblock.{}", self.key()))
+            .args(args.into_iter().map(|a| a.color(VALUE)))
+            .color(self.color())
+    }
+
+    /// The text of this message for a player; `None` when the config turned it off. `args`
+    /// are the values of the translation, the first one is also `{owner}`. A chat line gets
+    /// the plugin's name in front; a text of the config stays as it is.
+    pub fn text(
+        self,
+        values: &Values,
+        player: Option<Uuid>,
+        args: &[&str],
+        chat: bool,
+    ) -> Option<Text> {
+        if let Some(own) = self.own(values, player, args.first().copied()) {
+            return own;
         }
+        let line = self.component(args.iter().map(|&a| Component::text(a)));
+        Some(if chat { prefixed(line) } else { line }.into())
+    }
+
+    /// Whether this answers something players repeat, a click for example: it shows above the
+    /// hotbar, and not again right away.
+    pub const fn is_notice(self) -> bool {
+        matches!(
+            self,
+            Msg::NoAccess | Msg::IsClaimedBy | Msg::Bypassed | Msg::Expired | Msg::CannotChangeSign
+        )
     }
 
     /// The English text, for the console: it has no language of its own.
@@ -124,13 +190,6 @@ impl Msg {
             out.push_str(part);
         }
         out
-    }
-
-    /// Sends it to a player. One who just left gets nothing.
-    pub fn send(self, values: &Values, player: Uuid, args: &[&str]) {
-        if let Some(text) = self.text(values, Some(player), args) {
-            let _: Result<()> = Player::new(player).send(text);
-        }
     }
 }
 

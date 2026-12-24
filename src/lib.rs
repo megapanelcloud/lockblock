@@ -16,6 +16,7 @@ pub mod access;
 pub mod commands;
 pub mod config;
 pub mod events;
+pub mod feedback;
 pub mod logic;
 pub mod messages;
 pub mod permissions;
