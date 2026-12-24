@@ -53,6 +53,7 @@ Fire it from a callback that owns the block. When LockBlock cannot read the bloc
 | `events/environment`, `events/piston`, `events/machines` | What everything else does |
 | `events/doors` | Opens, closes and times doors |
 | `events/check` | The event `lockblock:check` |
+| `feedback` | Messages, sounds and sparks for a player |
 | `commands/` | `/lockblock` |
 | `storage` | What is saved: the data on signs and each player's count of protections |
 | `config`, `settings`, `messages` | `config.toml`, and what is worked out from it once per reload |

@@ -5,9 +5,9 @@ servers. LockBlock is a native port of the Bukkit plugin
 [BlockLocker](https://github.com/rutgerkok/BlockLocker) by Rutger Kok and contributors, and keeps the signs
 of worlds that used it.
 
-![A chest with a [Private] sign; another player reads that it is protected](docs/images/denied.png)
+![A chest with Alice's [Private] sign; above the hotbar another player reads that it is locked and whom to ask](docs/images/denied.png)
 
-*Bob tries to open Alice's chest.*
+*Somebody else tries to open Alice's chest.*
 
 > [!TIP]
 > **Need a Minecraft server?** Host your Soulshale server at [MegaPanel](https://megapanel.cloud/): free Soulshale package, plugins, console and backups in one panel.
@@ -38,9 +38,9 @@ permissions plugin such as soulshale-perms.
 `[Private]` and your name. Or place a sign yourself and write `[Private]` on the first line: you become the
 owner.
 
-![The chat says that the chest is claimed; the sign on it reads [Private] and Alice](docs/images/claim.png)
+![The chat says that the chest is protected and how to let others in; the sign on it reads [Private] and Alex](docs/images/claim.png)
 
-*Alice has clicked her chest with a sign.*
+*Alex has clicked a chest with a sign.*
 
 **Let others in:** lines 3 and 4 are for more names. For even more, click the block with another sign: it
 becomes a `[More Users]` sign. Change lines later by editing the sign or with `/lockblock set`.
@@ -63,13 +63,20 @@ The words work in every language of the plugin (`[Privat]`, `[Jeder]`, ...).
 
 **Remove a protection:** break the sign. Only the owner can.
 
+**What players notice:** whoever is kept out reads above the hotbar who the owner is, with the sound of a locked
+chest; clicking again does not fill the chat. A new protection clicks shut and sparkles. On dark oak, mangrove,
+crimson and warped signs the writing of a new protection is white and glowing, so that it can be read; signs
+you have dyed and signs that already stand stay as they are.
+
+![Signs of twelve woods; on the dark ones the writing is white](docs/images/woods.png)
+
 ## Commands
 
 `/lb` is short for `/lockblock`.
 
 | Command | Permission | What it does |
 |---|---|---|
-| `/lockblock` | | Lists the commands you may use |
+| `/lockblock` | | Lists the commands you may use; a click types one into the chat |
 | `/lockblock info` | `lockblock.info` | Who the block you look at belongs to, and who may use it |
 | `/lockblock set <2-4> <text>` | `lockblock.edit` | Changes a line of the sign you look at, or clicked last |
 | `/lockblock reload` | `lockblock.reload` | Reads `config.toml` again |
@@ -128,7 +135,8 @@ value is reported in the console, and the default is used.
 | `[doors]` | Seconds after which opened doors close themselves |
 | `[expiry]` | Days of absence after which an owner's protections keep nobody out |
 | `[attacks]` | What may get past protections |
-| `[signs]` | The words on the signs |
+| `[signs]` | The words on the signs, light writing on dark wood |
+| `[feedback]` | Sounds, sparks, and whether notices show above the hotbar or in chat |
 | `[messages]` | Texts that replace the translated messages, with MiniMessage markup and placeholders |
 
 ## Performance
@@ -173,6 +181,7 @@ dragon breaks, so LockBlock cannot keep it out. Do not leave things you care abo
 
 MIT, see [LICENSE](LICENSE). LockBlock is based on BlockLocker (MIT, © Rutger Kok and contributors) and contains the
 plugin SDK of Soulshale (Apache-2.0, © Hannes Thöne). [NOTICE](NOTICE) names everybody, including the translators.
+The MegaPanel name and logo are not covered by the MIT license.
 
 ---
 Made by [MegaPanel](https://megapanel.cloud/) · Host your Soulshale server now at [megapanel.cloud](https://megapanel.cloud/)
