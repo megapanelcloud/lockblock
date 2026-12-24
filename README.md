@@ -7,8 +7,7 @@ of worlds that used it.
 
 ![A chest with a [Private] sign; another player reads that it is protected](docs/images/denied.png)
 
-*Bob tries to open Alice's chest. Screenshot of a LockBlock test server, taken in the free
-[Minecraft web client](https://github.com/zardoy/minecraft-web-client), not in Mojang's game.*
+*Bob tries to open Alice's chest.*
 
 > [!TIP]
 > **Need a Minecraft server?** Host your Soulshale server at [MegaPanel](https://megapanel.cloud/): free Soulshale package, plugins, console and backups in one panel.
@@ -41,7 +40,7 @@ owner.
 
 ![The chat says that the chest is claimed; the sign on it reads [Private] and Alice](docs/images/claim.png)
 
-*Alice has clicked her chest with a sign (web client, as above).*
+*Alice has clicked her chest with a sign.*
 
 **Let others in:** lines 3 and 4 are for more names. For even more, click the block with another sign: it
 becomes a `[More Users]` sign. Change lines later by editing the sign or with `/lockblock set`.
@@ -60,7 +59,7 @@ The words work in every language of the plugin (`[Privat]`, `[Jeder]`, ...).
 
 ![A double door with a [Private] sign above it](docs/images/door.png)
 
-*One sign protects both halves of a double door (web client, as above).*
+*One sign protects both halves of a double door.*
 
 **Remove a protection:** break the sign. Only the owner can.
 
