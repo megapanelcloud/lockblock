@@ -76,6 +76,7 @@ pub const ALL: &[Scenario] = &[
     of("world.hopper_cart", world::hopper_cart),
     of("world.explosion", world::explosion),
     of("world.piston", world::piston),
+    of("world.dragon", world::dragon),
     of("bypass.floor", bypass::floor),
     of("bypass.attached", bypass::attached),
     of("bypass.hung_on", bypass::hung_on),

@@ -72,4 +72,5 @@ does nothing: trees never replace protected blocks.
 - **Not there:** the update checker, and the links to Towny, Factions and other Bukkit plugins. Use the permissions, or the
   [events](DEVELOPMENT.md#events).
 
-The ender dragon is not kept out: see the [known limitation](../README.md#known-limitation).
+The ender dragon counts as `unknown`. It is only kept out on Soulshale 0.1.0-beta.39 or later: see the
+[known limitation](../README.md#known-limitation).

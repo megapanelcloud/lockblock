@@ -174,8 +174,9 @@ handlers are switched off.
 
 ## Known limitation
 
-**The ender dragon destroys protected blocks.** Soulshale 0.1.0-beta.37 tells no plugin about the blocks the
-dragon breaks, so LockBlock cannot keep it out. Do not leave things you care about where a dragon flies.
+**Before Soulshale 0.1.0-beta.39 the ender dragon destroys protected blocks.** Those versions tell no plugin about
+the blocks the dragon breaks, so LockBlock cannot keep it out. From beta.39 on protected blocks stay; in
+`[attacks] allow` the dragon counts as `unknown`.
 
 ## Licence
 

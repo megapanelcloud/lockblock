@@ -1,4 +1,4 @@
-//! What happens to protections without a player: hoppers, explosions, pistons.
+//! What happens to protections without a player: hoppers, explosions, the ender dragon, pistons.
 
 use soulshale_plugin::Uuid;
 use soulshale_plugin::abi::worlds::explode_flag;
@@ -134,6 +134,50 @@ pub fn explosion(s: &Stage) -> Step {
             &format!("{what} spares its sign block"),
             s.kind((x, 3, -4))?,
             "stone".to_owned(),
+        );
+    }
+    Ok(())
+}
+
+/// Needs Soulshale 0.1.0-beta.39: older servers tell no plugin what the dragon breaks.
+pub fn dragon(s: &Stage) -> Step {
+    s.private_chest((0, 0, 0), &[])?;
+    s.build(&[
+        ((2, 0, 0), "minecraft:chest[facing=south]"),
+        ((2, 3, 0), "minecraft:stone"),
+        ((-2, 0, -1), "minecraft:stone"),
+    ])?;
+    s.door((-2, 1, -1), "oak_door", "north", "left")?;
+    s.build(&[((-2, 3, -1), "minecraft:stone")])?;
+    s.private((-2, 3, 0), "south", &[])?;
+    // Hovering where it appears, its body reaches over all of these.
+    let dragon = s.spawn(
+        "minecraft:ender_dragon",
+        s.point(0.5, 0.0, 0.5),
+        "{DragonPhase:10}",
+    )?;
+    s.wait(20)?;
+    s.on(move |ctx, _| ctx.entity(dragon).remove())?;
+    for (what, p, kind) in [
+        ("a free chest", (2, 0, 0), "chest"),
+        ("a free block", (2, 3, 0), "stone"),
+    ] {
+        let gone = s.kind(p)? != kind;
+        s.yes(&format!("the dragon destroys {what}"), gone);
+    }
+    for (what, p, kind) in [
+        ("the chest", (0, 0, 0), "chest"),
+        ("its sign", (0, 0, 1), "oak_wall_sign"),
+        ("the door", (-2, 1, -1), "oak_door"),
+        ("the door's upper half", (-2, 2, -1), "oak_door"),
+        ("its floor", (-2, 0, -1), "stone"),
+        ("its sign block", (-2, 3, -1), "stone"),
+        ("the door's sign", (-2, 3, 0), "oak_wall_sign"),
+    ] {
+        s.eq(
+            &format!("the dragon spares {what}"),
+            s.kind(p)?,
+            kind.to_owned(),
         );
     }
     Ok(())

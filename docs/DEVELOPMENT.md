@@ -87,7 +87,8 @@ archive. Only Linux on x86-64 has been tested.
 ## Live tests
 
 `testkit/` is a second plugin that plays scenarios with invented players on a real server: clicks, signs, doors, hoppers,
-explosions, pistons and mobs. The script starts a server of its own, on a free port of this machine only:
+explosions, the ender dragon, pistons and mobs. `world.dragon` needs Soulshale 0.1.0-beta.39 or later.
+The script starts a server of its own, on a free port of this machine only:
 
 ```sh
 cargo build --release
