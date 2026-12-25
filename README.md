@@ -57,6 +57,9 @@ becomes a `[More Users]` sign. Change lines later by editing the sign or with `/
 
 The words work in every language of the plugin (`[Privat]`, `[Jeder]`, ...).
 
+A group line counts only while the member is on the server: asked about somebody who is away, as shop
+plugins do, LockBlock answers no. With a group as the first name, every member of it is an owner.
+
 ![A double door with a [Private] sign above it](docs/images/door.png)
 
 *One sign protects both halves of a double door.*
